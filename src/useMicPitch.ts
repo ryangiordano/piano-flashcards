@@ -4,6 +4,7 @@ import { PitchDetector } from "pitchy";
 const FFT_SIZE = 4096;
 const MIN_RMS = 0.01;
 const MIN_CLARITY = 0.9;
+const HEARD_HOLD_MS = 2500;
 
 export interface Heard {
   midi: number;
@@ -44,6 +45,7 @@ export function useMicPitch(onFrame: (heard: Heard | null) => void) {
       let lastMidi: number | null = null;
       let stable = 0;
       let shown: number | null = null;
+      let clearTimer = 0;
 
       const tick = () => {
         analyser.getFloatTimeDomainData(buf);
@@ -64,7 +66,9 @@ export function useMicPitch(onFrame: (heard: Heard | null) => void) {
 
         if (midi !== shown) {
           shown = midi;
-          setHeardMidi(midi);
+          window.clearTimeout(clearTimer);
+          if (midi !== null) setHeardMidi(midi);
+          else clearTimer = window.setTimeout(() => setHeardMidi(null), HEARD_HOLD_MS);
         }
         cbRef.current(midi === null ? null : { midi, stableFrames: stable });
         raf = requestAnimationFrame(tick);
@@ -73,6 +77,7 @@ export function useMicPitch(onFrame: (heard: Heard | null) => void) {
 
       stopRef.current = () => {
         cancelAnimationFrame(raf);
+        window.clearTimeout(clearTimer);
         stream.getTracks().forEach((t) => t.stop());
         void ctx.close();
       };
