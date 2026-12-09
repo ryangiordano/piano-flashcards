@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { Staff } from "./Staff";
 import { Piano } from "./Piano";
-import { nextRound, midiLabel, cardName, type ClefMode, type Card } from "./notes";
+import { nextRound, midiLabel, cardName, type ClefMode, type Round } from "./notes";
 import { useMicPitch, type Heard, type ChordFrame } from "./useMicPitch";
 import "./index.css";
 
@@ -14,7 +14,8 @@ export default function App() {
   const [mode, setMode] = useState<ClefMode>("treble");
   const [accidentals, setAccidentals] = useState(false);
   const [together, setTogether] = useState(false);
-  const [cards, setCards] = useState<Card[]>(() => nextRound("treble", false, false));
+  const [round, setRound] = useState<Round>(() => nextRound("treble", false, false));
+  const cards = round.cards;
   const [flash, setFlash] = useState<"ok" | "bad" | null>(null);
   const [got, setGot] = useState<string | null>(null);
   const gotTimer = useRef<number>(0);
@@ -25,6 +26,8 @@ export default function App() {
   const [primer, setPrimer] = useState(false);
   const primerTimer = useRef<number>(0);
   const [count, setCount] = useState(0);
+  const roundRef = useRef(round);
+  roundRef.current = round;
   const cardsRef = useRef(cards);
   cardsRef.current = cards;
   const settings = useRef({ mode, accidentals, inline, together });
@@ -48,7 +51,7 @@ export default function App() {
 
   const succeed = (adv: () => void) => {
     setCount((c) => c + 1);
-    setGot(cardsRef.current.map(cardName).join(" + "));
+    setGot(roundRef.current.label);
     window.clearTimeout(gotTimer.current);
     gotTimer.current = window.setTimeout(() => setGot(null), 1500);
     flashFor("ok");
@@ -64,13 +67,13 @@ export default function App() {
 
   const advance = useCallback(() => {
     const s = settings.current;
-    const next = nextRound(s.mode, s.accidentals, s.together, cardsRef.current);
+    const next = nextRound(s.mode, s.accidentals, s.together, roundRef.current);
     window.clearTimeout(advTimer.current);
     busy.current = false;
     chordStable.current = 0;
     soundStart.current = null;
     rmsHist.current = [];
-    setCards(next);
+    setRound(next);
     window.clearTimeout(primerTimer.current);
     setPrimer(false);
   }, []);
@@ -147,11 +150,21 @@ export default function App() {
     setMode(m);
     setAccidentals(a);
     setTogether(t);
-    setCards(nextRound(m, a, t));
+    setRound(nextRound(m, a, t));
   };
 
   return (
     <div className={`app ${flash ?? ""}`}>
+      {!listening ? (
+        <button className="mic-enable" onClick={start}>
+          <span aria-hidden>🎤</span> Enable microphone
+        </button>
+      ) : (
+        <button className="mic-on" onClick={stop}>
+          <span className="dot" /> Mic on · tap to stop
+        </button>
+      )}
+
       <header>
         <div className="seg">
           {(["treble", "bass", "both"] as ClefMode[]).map((m) => (
@@ -207,13 +220,16 @@ export default function App() {
       </div>
 
       <div className="controls">
-        <button className="primary" onClick={listening ? stop : start}>
-          {listening ? "Stop listening" : "Start listening"}
-        </button>
         <button onClick={advance}>Skip</button>
       </div>
       {debug && <p className="dbg">{debug}</p>}
-      {error && <p className="err">{error}</p>}
+      {error && (
+        <p className="err">
+          {/denied|notallowed|permission/i.test(error)
+            ? "Microphone is blocked. In Safari tap the aA button → Website Settings → Microphone → Allow, then reload."
+            : error}
+        </p>
+      )}
     </div>
   );
 }

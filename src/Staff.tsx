@@ -55,12 +55,15 @@ export function Staff({ cards, grand, tint, labels }: Props) {
       new StaveConnector(treble, bass).setType("singleLeft").setContext(ctx).draw();
     }
 
-    for (const card of cards) {
-      const target = card.clef === "treble" ? treble : bass;
-      const note = new StaveNote({ keys: [card.key], duration: "q", clef: card.clef });
-      if (card.accidental) note.addModifier(new Accidental(card.accidental));
+    for (const clef of ["treble", "bass"] as const) {
+      const group = cards.filter((c) => c.clef === clef).sort((x, y) => x.midi - y.midi);
+      if (!group.length) continue;
+      const note = new StaveNote({ keys: group.map((c) => c.key), duration: "q", clef });
+      group.forEach((c, i) => {
+        if (c.accidental) note.addModifier(new Accidental(c.accidental), i);
+      });
       note.setStyle({ fillStyle: tint, strokeStyle: tint });
-      Formatter.FormatAndDraw(ctx, target, [note]);
+      Formatter.FormatAndDraw(ctx, clef === "treble" ? treble : bass, [note]);
     }
   }, [cards, grand, tint, labels]);
 

@@ -8,7 +8,7 @@
 - [ ] M5 PWA / MIDI
 
 ## Current state
-- Hands-together chord mode (Both clef): one note per staff, detected by harmonic-series presence in an 8192-pt FFT (`src/chord.ts`). Passes ~99% of correct and ~90-100% of wrong synthetic pairs; untested on a real piano.
+- Hands-together chord mode (Both clef): common chord library (maj, min, dim, 7, maj7, m7; LH root + RH chord), detected by harmonic presence in an 8192-pt FFT (`src/chord.ts`, `src/chords.ts`). Synthetic tests: correct chords 100% accepted; known weak spot is a missing RH root or fifth (~50% rejected). Untested on a real piano.
 - Inline hints (staff letter primer + keyboard) on a miss; 1.5s delay before next card; `?debug` shows live level/clarity.
 - Builds and typechecks; pitch detector verified on synthetic harmonic tones C2-C7.
 - Not yet tried with a real microphone and piano.

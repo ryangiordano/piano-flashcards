@@ -1,6 +1,7 @@
 const MAX_HZ = 5000;
 const PEAK_TOL_CENTS = 35;
 const PEAK_RATIO = 5;
+const FUND_REQUIRED_HZ = 130;
 const GHOST_REL = 0.2;
 
 export function midiToHz(m: number): number {
@@ -41,14 +42,24 @@ export function targetsPresent(mags: Float32Array, binHz: number, targets: numbe
       if (ok) hits++;
     }
     const need = K >= 4 ? Math.ceil(K * 0.67) : K;
-    if (hits < need || !(hit[0] || hit[1])) return false;
+    if (hits < need) return false;
+    if (f0 >= FUND_REQUIRED_HZ ? !hit[0] : !(hit[0] || hit[1])) return false;
 
     const base = Math.max(peakAt(mags, binHz, f0), peakAt(mags, binHz, 2 * f0));
+    const others = targets.filter((o) => o !== t).map(midiToHz);
+    const explained = (f: number) =>
+      others.some((of) => {
+        const k = Math.round(f / of);
+        return k >= 1 && Math.abs(1200 * Math.log2(f / (k * of))) < PEAK_TOL_CENTS * 1.5;
+      });
     let ghost = 0;
+    let testable = 0;
     for (const r of [1.5, 2.5, 3.5]) {
       const f = r * f0;
-      if (f < top && peakAt(mags, binHz, f) > Math.max(thresh, GHOST_REL * base)) ghost++;
+      if (f >= top || explained(f)) continue;
+      testable++;
+      if (peakAt(mags, binHz, f) > Math.max(thresh, GHOST_REL * base)) ghost++;
     }
-    return ghost < 2;
+    return testable < 2 || ghost < 2;
   });
 }

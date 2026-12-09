@@ -3,9 +3,11 @@ export type ClefMode = "treble" | "bass" | "both";
 export interface Card {
   midi: number;
   key: string;
-  accidental: "#" | "b" | null;
+  accidental: "#" | "b" | "##" | "bb" | null;
   clef: "treble" | "bass";
 }
+
+import { nextChord } from "./chords";
 
 const SHARP_NAMES = ["c", "c#", "d", "d#", "e", "f", "f#", "g", "g#", "a", "a#", "b"];
 const FLAT_NAMES = ["c", "db", "d", "eb", "e", "f", "gb", "g", "ab", "a", "bb", "b"];
@@ -52,7 +54,7 @@ export function nextCard(mode: ClefMode, useAccidentals: boolean, prev?: number)
 export function cardName(card: Card): string {
   const [name, octave] = card.key.split("/");
   const letter = name[0].toUpperCase();
-  const acc = card.accidental === "#" ? "\u266F" : card.accidental === "b" ? "\u266D" : "";
+  const acc = (card.accidental ?? "").replace(/#/g, "\u266F").replace(/b/g, "\u266D");
   return `${letter}${acc}${octave}`;
 }
 
@@ -69,18 +71,13 @@ export function staffLabels(clef: "treble" | "bass"): { k: number; letter: strin
   return out;
 }
 
-export function nextRound(mode: ClefMode, accidentals: boolean, together: boolean, prev?: Card[]): Card[] {
-  if (mode !== "both" || !together) return [nextCard(mode, accidentals, prev?.[0]?.midi)];
-  const pick = (lo: number, hi: number, avoid?: number) => {
-    const pool: number[] = [];
-    for (let m = lo; m <= hi; m++) {
-      if (m === avoid) continue;
-      if (!accidentals && BLACK.has(m % 12)) continue;
-      pool.push(m);
-    }
-    return pool[Math.floor(Math.random() * pool.length)];
-  };
-  const treble = pick(60, 84, prev?.find((c) => c.clef === "treble")?.midi);
-  const bass = pick(36, 59, prev?.find((c) => c.clef === "bass")?.midi);
-  return [makeCard(treble, "treble"), makeCard(bass, "bass")];
+export interface Round {
+  cards: Card[];
+  label: string;
+}
+
+export function nextRound(mode: ClefMode, accidentals: boolean, together: boolean, prev?: Round): Round {
+  if (mode === "both" && together) return nextChord(accidentals, prev?.label);
+  const card = nextCard(mode, accidentals, prev?.cards[0]?.midi);
+  return { cards: [card], label: cardName(card) };
 }
