@@ -2,6 +2,7 @@
 set -e
 npx tsc -b && npx vite build
 cd dist
+rm -rf .git
 git init -q -b gh-pages
 git add -A
 git commit -q -m "Deploy"
