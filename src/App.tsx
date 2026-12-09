@@ -12,7 +12,8 @@ export default function App() {
   const [accidentals, setAccidentals] = useState(false);
   const [card, setCard] = useState<Card>(() => nextCard("treble", false));
   const [flash, setFlash] = useState<"ok" | "bad" | null>(null);
-  const [misses, setMisses] = useState(0);
+  const [got, setGot] = useState<string | null>(null);
+  const gotTimer = useRef<number>(0);
   const [hint, setHint] = useState(false);
   const [inline, setInline] = useState(true);
   const [primer, setPrimer] = useState(false);
@@ -53,11 +54,14 @@ export default function App() {
         ignore.current = heard.midi;
         flagged.current = null;
         setCount((c) => c + 1);
+        setGot(cardName(cardRef.current));
+        window.clearTimeout(gotTimer.current);
+        gotTimer.current = window.setTimeout(() => setGot(null), 1500);
         flashFor("ok");
         advance();
       } else if (heard.midi !== flagged.current) {
         flagged.current = heard.midi;
-        setMisses((c) => c + 1);
+        setGot(null);
         flashFor("bad");
         if (settings.current.inline) {
           setPrimer(true);
@@ -104,6 +108,7 @@ export default function App() {
       <Staff card={card} grand={mode === "both"} labels={primer} tint={flash === "ok" ? "#16a34a" : flash === "bad" ? "#dc2626" : "#111"} />
 
       <div className={`primer ${primer ? "show" : ""}`}>
+        {!primer && got && <strong className="got">{got}</strong>}
         {primer && (
           <>
             <strong>Nope — that's {cardName(card)}</strong>
@@ -121,7 +126,6 @@ export default function App() {
       <div className="status">
         <div>Heard: {heardMidi === null ? "—" : midiLabel(heardMidi)}</div>
         <div>Correct: {count}</div>
-        <div>Missed: {misses}</div>
       </div>
 
       <div className="controls">
