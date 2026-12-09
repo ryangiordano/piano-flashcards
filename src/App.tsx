@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { Staff } from "./Staff";
 import { Piano } from "./Piano";
-import { nextCard, midiLabel, type ClefMode, type Card } from "./notes";
+import { nextCard, midiLabel, cardName, PRIMER, type ClefMode, type Card } from "./notes";
 import { useMicPitch, type Heard } from "./useMicPitch";
 import "./index.css";
 
@@ -14,11 +14,14 @@ export default function App() {
   const [flash, setFlash] = useState<"ok" | "bad" | null>(null);
   const [misses, setMisses] = useState(0);
   const [hint, setHint] = useState(false);
+  const [inline, setInline] = useState(true);
+  const [primer, setPrimer] = useState(false);
+  const primerTimer = useRef<number>(0);
   const [count, setCount] = useState(0);
   const cardRef = useRef(card);
   cardRef.current = card;
-  const settings = useRef({ mode, accidentals });
-  settings.current = { mode, accidentals };
+  const settings = useRef({ mode, accidentals, inline });
+  settings.current = { mode, accidentals, inline };
   const ignore = useRef<number | null>(null);
   const flagged = useRef<number | null>(null);
   const flashTimer = useRef<number>(0);
@@ -32,6 +35,8 @@ export default function App() {
   const advance = useCallback(() => {
     const next = nextCard(settings.current.mode, settings.current.accidentals, cardRef.current.midi);
     setCard(next);
+    window.clearTimeout(primerTimer.current);
+    setPrimer(false);
   }, []);
 
   const onFrame = useCallback(
@@ -54,6 +59,11 @@ export default function App() {
         flagged.current = heard.midi;
         setMisses((c) => c + 1);
         flashFor("bad");
+        if (settings.current.inline) {
+          setPrimer(true);
+          window.clearTimeout(primerTimer.current);
+          primerTimer.current = window.setTimeout(() => setPrimer(false), 3500);
+        }
       }
     },
     [advance],
@@ -85,11 +95,28 @@ export default function App() {
           <input type="checkbox" checked={hint} onChange={(e) => setHint(e.target.checked)} />
           hint
         </label>
+        <label>
+          <input type="checkbox" checked={inline} onChange={(e) => setInline(e.target.checked)} />
+          inline hints
+        </label>
       </header>
 
-      <Staff card={card} grand={mode === "both"} tint={flash === "ok" ? "#16a34a" : flash === "bad" ? "#dc2626" : "#111"} />
+      <Staff card={card} grand={mode === "both"} labels={primer} tint={flash === "ok" ? "#16a34a" : flash === "bad" ? "#dc2626" : "#111"} />
 
-      {hint && <Piano highlight={card.midi} color="#2563eb" />}
+      <div className={`primer ${primer ? "show" : ""}`}>
+        {primer && (
+          <>
+            <strong>Nope — that's {cardName(card)}</strong>
+            <span>{PRIMER[card.clef].text}</span>
+          </>
+        )}
+      </div>
+
+      {(hint || inline) && (
+        <div style={{ visibility: hint || primer ? "visible" : "hidden" }}>
+          <Piano highlight={card.midi} color="#2563eb" />
+        </div>
+      )}
 
       <div className="status">
         <div>Heard: {heardMidi === null ? "—" : midiLabel(heardMidi)}</div>

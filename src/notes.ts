@@ -48,3 +48,15 @@ export function nextCard(mode: ClefMode, useAccidentals: boolean, prev?: number)
   const midi = pool[Math.floor(Math.random() * pool.length)];
   return makeCard(midi, mode);
 }
+
+export function cardName(card: Card): string {
+  const [name, octave] = card.key.split("/");
+  const letter = name[0].toUpperCase();
+  const acc = card.accidental === "#" ? "\u266F" : card.accidental === "b" ? "\u266D" : "";
+  return `${letter}${acc}${octave}`;
+}
+
+export const PRIMER = {
+  treble: { lines: ["F", "D", "B", "G", "E"], spaces: ["E", "C", "A", "F"], text: "Lines: Every Good Boy Does Fine \u00B7 Spaces: F A C E" },
+  bass: { lines: ["A", "F", "D", "B", "G"], spaces: ["G", "E", "C", "A"], text: "Lines: Good Boys Do Fine Always \u00B7 Spaces: All Cows Eat Grass" },
+};
