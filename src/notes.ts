@@ -68,3 +68,19 @@ export function staffLabels(clef: "treble" | "bass"): { k: number; letter: strin
   }
   return out;
 }
+
+export function nextRound(mode: ClefMode, accidentals: boolean, together: boolean, prev?: Card[]): Card[] {
+  if (mode !== "both" || !together) return [nextCard(mode, accidentals, prev?.[0]?.midi)];
+  const pick = (lo: number, hi: number, avoid?: number) => {
+    const pool: number[] = [];
+    for (let m = lo; m <= hi; m++) {
+      if (m === avoid) continue;
+      if (!accidentals && BLACK.has(m % 12)) continue;
+      pool.push(m);
+    }
+    return pool[Math.floor(Math.random() * pool.length)];
+  };
+  const treble = pick(60, 84, prev?.find((c) => c.clef === "treble")?.midi);
+  const bass = pick(36, 59, prev?.find((c) => c.clef === "bass")?.midi);
+  return [makeCard(treble, "treble"), makeCard(bass, "bass")];
+}

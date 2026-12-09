@@ -7,7 +7,7 @@ const BW = 12;
 const BH = 62;
 
 interface Props {
-  highlight: number | null;
+  highlight: number[];
   color: string;
 }
 
@@ -26,10 +26,10 @@ export function Piano({ highlight, color }: Props) {
   return (
     <svg className="piano" viewBox={`0 0 ${w * KW} ${KH}`}>
       {whites.map((k) => (
-        <rect key={k.midi} x={k.x} y={0} width={KW} height={KH} fill={k.midi === highlight ? color : "#fff"} stroke="#444" strokeWidth={0.8} />
+        <rect key={k.midi} x={k.x} y={0} width={KW} height={KH} fill={highlight.includes(k.midi) ? color : "#fff"} stroke="#444" strokeWidth={0.8} />
       ))}
       {blacks.map((k) => (
-        <rect key={k.midi} x={k.x} y={0} width={BW} height={BH} rx={1.5} fill={k.midi === highlight ? color : "#111"} stroke="#000" strokeWidth={0.5} />
+        <rect key={k.midi} x={k.x} y={0} width={BW} height={BH} rx={1.5} fill={highlight.includes(k.midi) ? color : "#111"} stroke="#000" strokeWidth={0.5} />
       ))}
     </svg>
   );
