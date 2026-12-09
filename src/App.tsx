@@ -80,7 +80,7 @@ export default function App() {
     [advance],
   );
 
-  const { listening, error, heardMidi, start, stop } = useMicPitch(onFrame);
+  const { listening, error, heardMidi, debug, start, stop } = useMicPitch(onFrame);
 
   const reset = (m: ClefMode, a: boolean) => {
     window.clearTimeout(advTimer.current);
@@ -137,6 +137,7 @@ export default function App() {
         </button>
         <button onClick={advance}>Skip</button>
       </div>
+      {debug && <p className="dbg">{debug}</p>}
       {error && <p className="err">{error}</p>}
     </div>
   );

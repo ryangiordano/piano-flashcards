@@ -2,8 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { PitchDetector } from "pitchy";
 
 const FFT_SIZE = 4096;
-const MIN_RMS = 0.01;
-const MIN_CLARITY = 0.9;
+const MIN_RMS = 0.004;
+const MIN_CLARITY_LOW = 0.9;
+const MIN_CLARITY_HIGH = 0.8;
+const HIGH_HZ = 800;
+const DEBUG = new URLSearchParams(location.search).has("debug");
 const HEARD_HOLD_MS = 2500;
 
 export interface Heard {
@@ -15,6 +18,7 @@ export function useMicPitch(onFrame: (heard: Heard | null) => void) {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [heardMidi, setHeardMidi] = useState<number | null>(null);
+  const [debug, setDebug] = useState<string>("");
   const cbRef = useRef(onFrame);
   cbRef.current = onFrame;
   const stopRef = useRef<(() => void) | null>(null);
@@ -46,6 +50,7 @@ export function useMicPitch(onFrame: (heard: Heard | null) => void) {
       let stable = 0;
       let shown: number | null = null;
       let clearTimer = 0;
+      let lastDebug = 0;
 
       const tick = () => {
         analyser.getFloatTimeDomainData(buf);
@@ -54,9 +59,18 @@ export function useMicPitch(onFrame: (heard: Heard | null) => void) {
         const rms = Math.sqrt(sum / buf.length);
 
         let midi: number | null = null;
+        if (DEBUG && rms <= MIN_RMS && performance.now() - lastDebug > 120) {
+          lastDebug = performance.now();
+          setDebug(`level ${rms.toFixed(4)} (below ${MIN_RMS}, ignored)`);
+        }
         if (rms > MIN_RMS) {
           const [hz, clarity] = detector.findPitch(buf, ctx.sampleRate);
-          if (clarity > MIN_CLARITY && hz > 50 && hz < 2300) {
+          const need = hz > HIGH_HZ ? MIN_CLARITY_HIGH : MIN_CLARITY_LOW;
+          if (DEBUG && performance.now() - lastDebug > 120) {
+            lastDebug = performance.now();
+            setDebug(`level ${rms.toFixed(4)} · clarity ${clarity.toFixed(2)} (need ${need}) · ${hz.toFixed(0)} Hz`);
+          }
+          if (clarity > need && hz > 50 && hz < 2300) {
             midi = Math.round(69 + 12 * Math.log2(hz / 440));
           }
         }
@@ -89,5 +103,5 @@ export function useMicPitch(onFrame: (heard: Heard | null) => void) {
 
   useEffect(() => stop, [stop]);
 
-  return { listening, error, heardMidi, start, stop };
+  return { listening, error, heardMidi, debug, start, stop };
 }
