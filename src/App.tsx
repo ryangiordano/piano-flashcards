@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { Staff } from "./Staff";
 import { Piano } from "./Piano";
-import { nextCard, midiLabel, cardName, PRIMER, type ClefMode, type Card } from "./notes";
+import { nextCard, midiLabel, cardName, type ClefMode, type Card } from "./notes";
 import { useMicPitch, type Heard } from "./useMicPitch";
 import "./index.css";
 
@@ -109,12 +109,6 @@ export default function App() {
 
       <div className={`primer ${primer ? "show" : ""}`}>
         {!primer && got && <strong className="got">{got}</strong>}
-        {primer && (
-          <>
-            <strong>Nope — that's {cardName(card)}</strong>
-            <span>{PRIMER[card.clef].text}</span>
-          </>
-        )}
       </div>
 
       {(hint || inline) && (

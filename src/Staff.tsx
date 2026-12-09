@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Accidental, Formatter, Renderer, Stave, StaveConnector, StaveNote } from "vexflow";
-import { PRIMER, type Card } from "./notes";
+import { staffLabels, type Card } from "./notes";
 
 interface Props {
   card: Card;
@@ -32,17 +32,13 @@ export function Staff({ card, grand, tint, labels }: Props) {
     staves.forEach((s) => s.setContext(ctx).draw());
     if (labels) {
       const draw = (stave: Stave, clef: "treble" | "bass") => {
-        const p = PRIMER[clef];
         const x = WIDTH - 52;
-        p.lines.forEach((l, i) => {
-          ctx.setFont("Arial", 9, "bold");
-          ctx.setFillStyle("#2563eb");
-          ctx.fillText(l, x, stave.getYForLine(i) + 3.5);
-        });
-        p.spaces.forEach((l, i) => {
-          ctx.setFont("Arial", 9, "normal");
-          ctx.setFillStyle("#9a3412");
-          ctx.fillText(l, x + 18, stave.getYForLine(i + 0.5) + 3.5);
+        staffLabels(clef).forEach(({ k, letter }) => {
+          const onStaff = k >= 0 && k <= 8;
+          const isLine = k % 2 === 0;
+          ctx.setFont("Arial", 9, isLine ? "bold" : "normal");
+          ctx.setFillStyle(onStaff ? (isLine ? "#2563eb" : "#9a3412") : isLine ? "#6b8fd6" : "#c08a6a");
+          ctx.fillText(letter, isLine ? x : x + 18, stave.getYForLine(k / 2) + 3.5);
         });
         ctx.setFillStyle(tint);
       };

@@ -56,7 +56,15 @@ export function cardName(card: Card): string {
   return `${letter}${acc}${octave}`;
 }
 
-export const PRIMER = {
-  treble: { lines: ["F", "D", "B", "G", "E"], spaces: ["E", "C", "A", "F"], text: "Lines: Every Good Boy Does Fine \u00B7 Spaces: F A C E" },
-  bass: { lines: ["A", "F", "D", "B", "G"], spaces: ["G", "E", "C", "A"], text: "Lines: Good Boys Do Fine Always \u00B7 Spaces: All Cows Eat Grass" },
-};
+const LETTERS = ["C", "D", "E", "F", "G", "A", "B"];
+const TOP_LINE = { treble: 5 * 7 + 3, bass: 3 * 7 + 5 };
+const K_RANGE = { treble: [-11, 10], bass: [-2, 12] } as const;
+
+export function staffLabels(clef: "treble" | "bass"): { k: number; letter: string }[] {
+  const [lo, hi] = K_RANGE[clef];
+  const out: { k: number; letter: string }[] = [];
+  for (let k = lo; k <= hi; k++) {
+    out.push({ k, letter: LETTERS[(((TOP_LINE[clef] - k) % 7) + 7) % 7] });
+  }
+  return out;
+}
