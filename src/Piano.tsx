@@ -1,0 +1,36 @@
+const FIRST = 21;
+const LAST = 108;
+const WHITE_PCS = new Set([0, 2, 4, 5, 7, 9, 11]);
+const KW = 20;
+const KH = 100;
+const BW = 12;
+const BH = 62;
+
+interface Props {
+  highlight: number | null;
+  color: string;
+}
+
+export function Piano({ highlight, color }: Props) {
+  const whites: { midi: number; x: number }[] = [];
+  const blacks: { midi: number; x: number }[] = [];
+  let w = 0;
+  for (let m = FIRST; m <= LAST; m++) {
+    if (WHITE_PCS.has(m % 12)) {
+      whites.push({ midi: m, x: w * KW });
+      w++;
+    } else {
+      blacks.push({ midi: m, x: w * KW - BW / 2 });
+    }
+  }
+  return (
+    <svg className="piano" viewBox={`0 0 ${w * KW} ${KH}`}>
+      {whites.map((k) => (
+        <rect key={k.midi} x={k.x} y={0} width={KW} height={KH} fill={k.midi === highlight ? color : "#fff"} stroke="#444" strokeWidth={0.8} />
+      ))}
+      {blacks.map((k) => (
+        <rect key={k.midi} x={k.x} y={0} width={BW} height={BH} rx={1.5} fill={k.midi === highlight ? color : "#111"} stroke="#000" strokeWidth={0.5} />
+      ))}
+    </svg>
+  );
+}
