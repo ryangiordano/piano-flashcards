@@ -6,6 +6,7 @@ import { useMicPitch, type Heard } from "./useMicPitch";
 import "./index.css";
 
 const STABLE_FRAMES = 4;
+const ADVANCE_DELAY_MS = 1500;
 
 export default function App() {
   const [mode, setMode] = useState<ClefMode>("treble");
@@ -14,6 +15,8 @@ export default function App() {
   const [flash, setFlash] = useState<"ok" | "bad" | null>(null);
   const [got, setGot] = useState<string | null>(null);
   const gotTimer = useRef<number>(0);
+  const advTimer = useRef<number>(0);
+  const busy = useRef(false);
   const [hint, setHint] = useState(false);
   const [inline, setInline] = useState(true);
   const [primer, setPrimer] = useState(false);
@@ -35,6 +38,8 @@ export default function App() {
 
   const advance = useCallback(() => {
     const next = nextCard(settings.current.mode, settings.current.accidentals, cardRef.current.midi);
+    window.clearTimeout(advTimer.current);
+    busy.current = false;
     setCard(next);
     window.clearTimeout(primerTimer.current);
     setPrimer(false);
@@ -47,6 +52,7 @@ export default function App() {
         flagged.current = null;
         return;
       }
+      if (busy.current) return;
       if (heard.stableFrames < STABLE_FRAMES) return;
       if (heard.midi === ignore.current) return;
       ignore.current = null;
@@ -58,7 +64,8 @@ export default function App() {
         window.clearTimeout(gotTimer.current);
         gotTimer.current = window.setTimeout(() => setGot(null), 1500);
         flashFor("ok");
-        advance();
+        busy.current = true;
+        advTimer.current = window.setTimeout(advance, ADVANCE_DELAY_MS);
       } else if (heard.midi !== flagged.current) {
         flagged.current = heard.midi;
         setGot(null);
@@ -76,6 +83,8 @@ export default function App() {
   const { listening, error, heardMidi, start, stop } = useMicPitch(onFrame);
 
   const reset = (m: ClefMode, a: boolean) => {
+    window.clearTimeout(advTimer.current);
+    busy.current = false;
     setMode(m);
     setAccidentals(a);
     setCard(nextCard(m, a));
