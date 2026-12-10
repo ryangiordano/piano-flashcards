@@ -17,7 +17,7 @@ export const RING_MS = 520;
 export const RING_STAGGER_MS = 90;
 
 /** The explosion stops growing at this many correct notes in a row. */
-export const COMBO_CAP = 20;
+export const COMBO_CAP = 10;
 
 export interface BurstConfig {
   count: number;
@@ -40,17 +40,18 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export function burstFor(combo: number): BurstConfig {
   const i = intensityFor(combo);
   return {
-    count: Math.round(lerp(72, 320, i)),
-    speedScale: lerp(1, 1.55, i),
-    sizeScale: lerp(1, 1.7, i),
-    lifeScale: lerp(1, 1.35, i),
-    rings: 1 + Math.round(i * 2),
-    ringRadius: lerp(170, 380, i),
-    flashRadius: lerp(36, 90, i),
+    count: Math.round(lerp(72, 480, i)),
+    speedScale: lerp(1, 1.85, i),
+    sizeScale: lerp(1, 2.1, i),
+    lifeScale: lerp(1, 1.45, i),
+    rings: 1 + Math.round(i * 3),
+    ringRadius: lerp(170, 480, i),
+    flashRadius: lerp(36, 115, i),
   };
 }
 
-const COLORS = ["#fff7ae", "#facc15", "#fb923c", "#22c55e", "#38bdf8", "#c084fc", "#ffffff"];
+/** Saturated enough to show on the white, light-green and light-red card backgrounds. */
+export const SPARK_COLORS = ["#f59e0b", "#fb923c", "#ef4444", "#22c55e", "#0ea5e9", "#a855f7", "#eab308"];
 
 /** Sparks leave in evenly spread directions, with random speed, size and lifetime. */
 export function createBurst(x: number, y: number, now: number, config: BurstConfig = burstFor(1), random: () => number = Math.random): Spark[] {
@@ -64,7 +65,7 @@ export function createBurst(x: number, y: number, now: number, config: BurstConf
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
       size: (2 + random() * 4) * sizeScale,
-      color: COLORS[Math.floor(random() * COLORS.length)],
+      color: SPARK_COLORS[Math.floor(random() * SPARK_COLORS.length)],
       born: now,
       life: (600 + random() * 500) * lifeScale,
     };

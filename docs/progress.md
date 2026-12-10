@@ -6,7 +6,7 @@
 - [x] Hints: ghost note of what was played + piano keys (blue target, purple played)
 - [x] UI redesign: left rail, sticky score card, always-visible piano
 - [x] Feature-module refactor with tests (`npm test`, 141 tests)
-- [x] Combo counter: correct notes in a row (resets on a miss); the explosion grows until combo 20
+- [x] Combo counter: correct notes in a row (resets on a miss); the explosion grows until combo 10
 - [x] Settings (clefs, sharps/flats, hints) persist in localStorage; combo does not
 - [ ] Ocarina instrument module
 - [ ] Test mode (timing/score)

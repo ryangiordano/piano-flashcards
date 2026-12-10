@@ -32,7 +32,6 @@ export const Particles = forwardRef<ParticleHandle>(function Particles(_, handle
     const dpr = window.devicePixelRatio || 1;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, c.width, c.height);
-    ctx.globalCompositeOperation = "lighter";
     ctx.lineCap = "round";
 
     flashes.current = flashes.current.filter((f) => now - f.born < RING_MS + (f.config.rings - 1) * RING_STAGGER_MS);
@@ -41,8 +40,8 @@ export const Particles = forwardRef<ParticleHandle>(function Particles(_, handle
         const start = f.born + r * RING_STAGGER_MS;
         if (now < start) continue;
         const ringT = progress(start, RING_MS, now);
-        ctx.strokeStyle = `rgba(255, 247, 174, ${(1 - ringT) * 0.8})`;
-        ctx.lineWidth = 4 * (1 - ringT) + 1;
+        ctx.strokeStyle = `rgba(245, 158, 11, ${(1 - ringT) * 0.95})`;
+        ctx.lineWidth = 9 * (1 - ringT) + 2;
         ctx.beginPath();
         ctx.arc(f.x, f.y, ringRadius(ringT, f.config.ringRadius * (1 - r * 0.22)), 0, Math.PI * 2);
         ctx.stroke();
@@ -52,8 +51,8 @@ export const Particles = forwardRef<ParticleHandle>(function Particles(_, handle
         const flashT = age / FLASH_MS;
         const radius = f.config.flashRadius + flashT * 40;
         const glow = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, radius);
-        glow.addColorStop(0, `rgba(255, 255, 255, ${1 - flashT})`);
-        glow.addColorStop(1, "rgba(255, 220, 120, 0)");
+        glow.addColorStop(0, `rgba(250, 204, 21, ${(1 - flashT) * 0.9})`);
+        glow.addColorStop(1, "rgba(251, 146, 60, 0)");
         ctx.fillStyle = glow;
         ctx.beginPath();
         ctx.arc(f.x, f.y, radius, 0, Math.PI * 2);

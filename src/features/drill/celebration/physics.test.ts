@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { burstFor, COMBO_CAP, createBurst, DRAG, intensityFor, progress, ringRadius, stepSpark } from "./physics";
+import { burstFor, COMBO_CAP, createBurst, DRAG, intensityFor, progress, ringRadius, SPARK_COLORS, stepSpark } from "./physics";
 
 function seeded(seed = 1) {
   let s = seed;
@@ -30,6 +30,22 @@ describe("createBurst", () => {
 
   it("gives every spark some speed and a positive lifetime", () => {
     expect(sparks.every((p) => Math.hypot(p.vx, p.vy) > 100 && p.life > 0)).toBe(true);
+  });
+});
+
+describe("spark colors", () => {
+  const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+
+  it("are all dark enough to be seen on a white card", () => {
+    for (const color of SPARK_COLORS) expect(luminance(color)).toBeLessThan(0.75);
+  });
+
+  it("are the only colors a burst uses", () => {
+    const colors = new Set(createBurst(0, 0, 0, burstFor(COMBO_CAP), seeded(3)).map((p) => p.color));
+    for (const c of colors) expect(SPARK_COLORS).toContain(c);
   });
 });
 
@@ -121,13 +137,18 @@ describe("burstFor", () => {
     }
   });
 
+  it("reaches its maximum by a combo of 10", () => {
+    expect(COMBO_CAP).toBe(10);
+    expect(burstFor(10)).toEqual(burstFor(11));
+  });
+
   it("stops growing at the cap", () => {
     expect(burstFor(COMBO_CAP + 30)).toEqual(burstFor(COMBO_CAP));
   });
 
   it("adds more shockwave rings as the combo builds", () => {
     expect(burstFor(1).rings).toBe(1);
-    expect(burstFor(COMBO_CAP).rings).toBe(3);
+    expect(burstFor(COMBO_CAP).rings).toBe(4);
   });
 
   it("makes sparks that fly further and live longer at max combo", () => {
