@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Instrument } from "../../instruments";
 import type { Heard } from "../../listening";
+import { loadSettings, saveSettings } from "../../settings";
 import { cardName, makeCard, nextCard, type Card, type ClefMode } from "../deck";
 import { createMatcher, type Matcher } from "../matching/matcher";
 
@@ -21,10 +22,11 @@ export interface DrillOptions {
 
 export function useDrill({ instrument, preview = false, onCorrect }: DrillOptions) {
   const range = instrument.range;
-  const [mode, setMode] = useState<ClefMode>("treble");
-  const [accidentals, setAccidentals] = useState(false);
-  const [hints, setHints] = useState(true);
-  const [card, setCard] = useState<Card>(() => nextCard("treble", false, undefined, range));
+  const [saved] = useState(loadSettings);
+  const [mode, setMode] = useState<ClefMode>(saved.mode);
+  const [accidentals, setAccidentals] = useState(saved.accidentals);
+  const [hints, setHints] = useState(saved.hints);
+  const [card, setCard] = useState<Card>(() => nextCard(saved.mode, saved.accidentals, undefined, range));
   const [ghost, setGhost] = useState<Card | null>(() => (preview ? makeCard(62, "both") : null));
   const [hintShown, setHintShown] = useState(preview);
   const [flash, setFlash] = useState<Flash>(null);
@@ -40,6 +42,8 @@ export function useDrill({ instrument, preview = false, onCorrect }: DrillOption
   const [matcher] = useState<Matcher>(() => createMatcher());
   const busy = useRef(false);
   const timers = useRef({ advance: 0, flash: 0, got: 0, hint: 0 });
+
+  useEffect(() => saveSettings({ mode, accidentals, hints }), [mode, accidentals, hints]);
 
   useEffect(() => {
     const t = timers.current;

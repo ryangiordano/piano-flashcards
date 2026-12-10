@@ -24,6 +24,7 @@ src/
       session/                  useDrill: state, timers, hint flow
       staff/                    VexFlow notation, ghost note, animations
       celebration/              particle burst
+    settings/                   saved preferences (clefs, sharps/flats, hints) in localStorage
     sidebar/                    left rail (mic, clef toggles, sharps/flats, hints, skip)
     score/                      sticky score card
 ```

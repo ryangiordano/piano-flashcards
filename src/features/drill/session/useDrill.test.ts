@@ -2,10 +2,14 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { piano } from "../../instruments/piano";
 import { cardName } from "../deck";
+import { loadSettings, STORAGE_KEY } from "../../settings";
 import { STABLE_FRAMES } from "../matching/matcher";
 import { ADVANCE_DELAY_MS, FLASH_MS, GOT_MS, HINT_MS, useDrill } from "./useDrill";
 
-beforeEach(() => vi.useFakeTimers());
+beforeEach(() => {
+  localStorage.clear();
+  vi.useFakeTimers();
+});
 afterEach(() => vi.useRealTimers());
 
 function setup(options: { preview?: boolean; onCorrect?: () => void } = {}) {
@@ -129,6 +133,54 @@ describe("playing the wrong note", () => {
     silence(hook);
     hear(hook, wrongNoteFor(hook));
     expect(hook.result.current.got).toBeNull();
+  });
+});
+
+describe("saved settings", () => {
+  it("restores clefs, sharps/flats and hints from the last visit", () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ mode: "bass", accidentals: true, hints: false }));
+    const { result } = setup();
+    expect(result.current.mode).toBe("bass");
+    expect(result.current.accidentals).toBe(true);
+    expect(result.current.hints).toBe(false);
+  });
+
+  it("deals the first card from the saved clef", () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ mode: "bass" }));
+    const { result } = setup();
+    expect(result.current.card.midi).toBeLessThanOrEqual(60);
+  });
+
+  it("turns hints on by default for a first visit", () => {
+    expect(setup().result.current.hints).toBe(true);
+  });
+
+  it("saves each change as it happens", () => {
+    const hook = setup();
+    act(() => hook.result.current.toggleClef("bass"));
+    expect(loadSettings().mode).toBe("both");
+    act(() => hook.result.current.toggleAccidentals());
+    expect(loadSettings().accidentals).toBe(true);
+    act(() => hook.result.current.toggleHints());
+    expect(loadSettings().hints).toBe(false);
+  });
+
+  it("does not save or restore the combo", () => {
+    const hook = setup();
+    hear(hook, hook.result.current.card.midi);
+    expect(hook.result.current.combo).toBe(1);
+    expect(localStorage.getItem(STORAGE_KEY)).not.toMatch(/combo/);
+    hook.unmount();
+    expect(setup().result.current.combo).toBe(0);
+  });
+
+  it("survives a reload with the settings from the previous visit", () => {
+    const first = setup();
+    act(() => first.result.current.toggleClef("bass"));
+    act(() => first.result.current.toggleClef("treble"));
+    expect(first.result.current.mode).toBe("bass");
+    first.unmount();
+    expect(setup().result.current.mode).toBe("bass");
   });
 });
 
