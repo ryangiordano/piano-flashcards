@@ -5,10 +5,13 @@
 - [x] M2 first real-piano tuning pass (high-note sensitivity, `?debug` readout)
 - [x] Hints: ghost note of what was played + piano keys (blue target, purple played)
 - [x] UI redesign: left rail, sticky score card, always-visible piano
+- [x] Feature-module refactor with tests (`npm test`, 83 tests)
+- [ ] Ocarina instrument module
 - [ ] Test mode (timing/score)
 - [ ] PWA install polish
 
 ## Current state
+- Code lives in nested feature folders under `src/features/` (see `docs/plan.md`).
 - Web app (Vite + React + TS) deployed to GitHub Pages (`npm run deploy`), used in iPad Safari.
 - Staff scales to its container; clef icons are rendered with VexFlow glyphs.
 - `?preview` shows the miss hints without a mic; `?debug` shows live level/clarity.

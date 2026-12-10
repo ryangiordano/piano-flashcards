@@ -1,26 +1,25 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PitchDetector } from "pitchy";
+import type { DetectorConfig } from "../instruments";
+import { acceptPitch, clarityNeeded, createStabilizer, isLoudEnough, rmsOf } from "./pitch";
+import type { Heard } from "./types";
 
 const FFT_SIZE = 4096;
-const MIN_RMS = 0.004;
-const MIN_CLARITY_LOW = 0.9;
-const MIN_CLARITY_HIGH = 0.8;
-const HIGH_HZ = 800;
-const DEBUG = new URLSearchParams(location.search).has("debug");
 const HEARD_HOLD_MS = 2500;
+const DEBUG_EVERY_MS = 120;
+const DEBUG = new URLSearchParams(location.search).has("debug");
 
-export interface Heard {
-  midi: number;
-  stableFrames: number;
-}
-
-export function useMicPitch(onFrame: (heard: Heard | null) => void) {
+export function useMicPitch(onFrame: (heard: Heard | null) => void, detector: DetectorConfig) {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [heardMidi, setHeardMidi] = useState<number | null>(null);
-  const [debug, setDebug] = useState<string>("");
-  const cbRef = useRef(onFrame);
-  cbRef.current = onFrame;
+  const [debug, setDebug] = useState("");
+  const frameRef = useRef(onFrame);
+  const cfgRef = useRef(detector);
+  useLayoutEffect(() => {
+    frameRef.current = onFrame;
+    cfgRef.current = detector;
+  });
   const stopRef = useRef<(() => void) | null>(null);
 
   const stop = useCallback(() => {
@@ -38,45 +37,38 @@ export function useMicPitch(onFrame: (heard: Heard | null) => void) {
       });
       const ctx = new AudioContext();
       await ctx.resume();
-      const source = ctx.createMediaStreamSource(stream);
       const analyser = ctx.createAnalyser();
       analyser.fftSize = FFT_SIZE;
-      source.connect(analyser);
+      ctx.createMediaStreamSource(stream).connect(analyser);
 
       const buf = new Float32Array(analyser.fftSize);
-      const detector = PitchDetector.forFloat32Array(analyser.fftSize);
+      const pitch = PitchDetector.forFloat32Array(analyser.fftSize);
+      const stabilizer = createStabilizer();
       let raf = 0;
-      let lastMidi: number | null = null;
-      let stable = 0;
       let shown: number | null = null;
       let clearTimer = 0;
       let lastDebug = 0;
 
+      const debugLine = (text: string) => {
+        if (!DEBUG || performance.now() - lastDebug <= DEBUG_EVERY_MS) return;
+        lastDebug = performance.now();
+        setDebug(text);
+      };
+
       const tick = () => {
+        const cfg = cfgRef.current;
         analyser.getFloatTimeDomainData(buf);
-        let sum = 0;
-        for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
-        const rms = Math.sqrt(sum / buf.length);
+        const rms = rmsOf(buf);
 
         let midi: number | null = null;
-        if (DEBUG && rms <= MIN_RMS && performance.now() - lastDebug > 120) {
-          lastDebug = performance.now();
-          setDebug(`level ${rms.toFixed(4)} (below ${MIN_RMS}, ignored)`);
+        if (isLoudEnough(rms, cfg)) {
+          const [hz, clarity] = pitch.findPitch(buf, ctx.sampleRate);
+          debugLine(`level ${rms.toFixed(4)} · clarity ${clarity.toFixed(2)} (need ${clarityNeeded(hz, cfg)}) · ${hz.toFixed(0)} Hz`);
+          midi = acceptPitch(hz, clarity, cfg);
+        } else {
+          debugLine(`level ${rms.toFixed(4)} (below ${cfg.minRms}, ignored)`);
         }
-        if (rms > MIN_RMS) {
-          const [hz, clarity] = detector.findPitch(buf, ctx.sampleRate);
-          const need = hz > HIGH_HZ ? MIN_CLARITY_HIGH : MIN_CLARITY_LOW;
-          if (DEBUG && performance.now() - lastDebug > 120) {
-            lastDebug = performance.now();
-            setDebug(`level ${rms.toFixed(4)} · clarity ${clarity.toFixed(2)} (need ${need}) · ${hz.toFixed(0)} Hz`);
-          }
-          if (clarity > need && hz > 50 && hz < 2300) {
-            midi = Math.round(69 + 12 * Math.log2(hz / 440));
-          }
-        }
-        if (midi !== null && midi === lastMidi) stable++;
-        else stable = midi === null ? 0 : 1;
-        lastMidi = midi;
+        const stableFrames = stabilizer.push(midi);
 
         if (midi !== shown) {
           shown = midi;
@@ -84,7 +76,7 @@ export function useMicPitch(onFrame: (heard: Heard | null) => void) {
           if (midi !== null) setHeardMidi(midi);
           else clearTimer = window.setTimeout(() => setHeardMidi(null), HEARD_HOLD_MS);
         }
-        cbRef.current(midi === null ? null : { midi, stableFrames: stable });
+        frameRef.current(midi === null ? null : { midi, stableFrames });
         raf = requestAnimationFrame(tick);
       };
       raf = requestAnimationFrame(tick);

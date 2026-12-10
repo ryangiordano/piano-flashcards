@@ -1,0 +1,210 @@
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { piano } from "../../instruments/piano";
+import { cardName } from "../deck";
+import { STABLE_FRAMES } from "../matching/matcher";
+import { ADVANCE_DELAY_MS, FLASH_MS, GOT_MS, HINT_MS, useDrill } from "./useDrill";
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+
+function setup(options: { preview?: boolean; onCorrect?: () => void } = {}) {
+  return renderHook(() => useDrill({ instrument: piano, ...options }));
+}
+
+type Hook = ReturnType<typeof setup>;
+
+const hear = (hook: Hook, midi: number, stableFrames = STABLE_FRAMES) =>
+  act(() => hook.result.current.onHeard({ midi, stableFrames }));
+const silence = (hook: Hook) => act(() => hook.result.current.onHeard(null));
+const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+const wrongNoteFor = (hook: Hook) => (hook.result.current.card.midi === 62 ? 64 : 62);
+
+describe("starting state", () => {
+  it("opens on the treble clef with hints on and a card in range", () => {
+    const { result } = setup();
+    expect(result.current.mode).toBe("treble");
+    expect(result.current.hints).toBe(true);
+    expect(result.current.count).toBe(0);
+    expect(result.current.card.midi).toBeGreaterThanOrEqual(60);
+    expect(result.current.card.midi).toBeLessThanOrEqual(96);
+    expect(result.current.ghost).toBeNull();
+    expect(result.current.hintShown).toBe(false);
+  });
+
+  it("starts with the miss hints showing in preview mode", () => {
+    const { result } = setup({ preview: true });
+    expect(result.current.hintShown).toBe(true);
+    expect(result.current.ghost).not.toBeNull();
+  });
+});
+
+describe("playing the right note", () => {
+  it("scores, celebrates and flashes green", () => {
+    const onCorrect = vi.fn();
+    const hook = setup({ onCorrect });
+    const card = hook.result.current.card;
+    hear(hook, card.midi);
+    expect(hook.result.current.count).toBe(1);
+    expect(hook.result.current.flash).toBe("ok");
+    expect(hook.result.current.popped).toBe(true);
+    expect(hook.result.current.got).toBe(cardName(card));
+    expect(onCorrect).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores notes that have not held steady yet", () => {
+    const hook = setup();
+    hear(hook, hook.result.current.card.midi, STABLE_FRAMES - 1);
+    expect(hook.result.current.count).toBe(0);
+  });
+
+  it("waits before dealing the next card, and ignores input meanwhile", () => {
+    const hook = setup();
+    const first = hook.result.current.card;
+    hear(hook, first.midi);
+    wait(ADVANCE_DELAY_MS - 1);
+    expect(hook.result.current.card).toBe(first);
+    silence(hook);
+    hear(hook, first.midi);
+    expect(hook.result.current.count).toBe(1);
+
+    wait(1);
+    expect(hook.result.current.card.midi).not.toBe(first.midi);
+    expect(hook.result.current.popped).toBe(false);
+  });
+
+  it("clears the green flash and the name toast on their own timers", () => {
+    const hook = setup();
+    hear(hook, hook.result.current.card.midi);
+    wait(FLASH_MS);
+    expect(hook.result.current.flash).toBeNull();
+    expect(hook.result.current.got).not.toBeNull();
+    wait(GOT_MS - FLASH_MS);
+    expect(hook.result.current.got).toBeNull();
+  });
+});
+
+describe("playing the wrong note", () => {
+  it("flashes red and shows the played note as a ghost", () => {
+    const hook = setup();
+    const wrong = wrongNoteFor(hook);
+    hear(hook, wrong);
+    expect(hook.result.current.flash).toBe("bad");
+    expect(hook.result.current.ghost?.midi).toBe(wrong);
+    expect(hook.result.current.hintShown).toBe(true);
+    expect(hook.result.current.count).toBe(0);
+  });
+
+  it("hides the hint after a while but keeps the ghost until the next card", () => {
+    const hook = setup();
+    hear(hook, wrongNoteFor(hook));
+    wait(HINT_MS);
+    expect(hook.result.current.hintShown).toBe(false);
+    expect(hook.result.current.ghost).not.toBeNull();
+    act(() => hook.result.current.skip());
+    expect(hook.result.current.ghost).toBeNull();
+  });
+
+  it("flags a held wrong note only once", () => {
+    const hook = setup();
+    const wrong = wrongNoteFor(hook);
+    hear(hook, wrong);
+    wait(FLASH_MS);
+    hear(hook, wrong);
+    expect(hook.result.current.flash).toBeNull();
+  });
+
+  it("flashes red but shows no hints when hints are off", () => {
+    const hook = setup();
+    act(() => hook.result.current.toggleHints());
+    hear(hook, wrongNoteFor(hook));
+    expect(hook.result.current.flash).toBe("bad");
+    expect(hook.result.current.ghost).toBeNull();
+    expect(hook.result.current.hintShown).toBe(false);
+  });
+
+  it("clears the previous name toast", () => {
+    const hook = setup();
+    hear(hook, hook.result.current.card.midi);
+    wait(ADVANCE_DELAY_MS);
+    silence(hook);
+    hear(hook, wrongNoteFor(hook));
+    expect(hook.result.current.got).toBeNull();
+  });
+});
+
+describe("clef toggles", () => {
+  it("turns both clefs on, then back to one", () => {
+    const hook = setup();
+    act(() => hook.result.current.toggleClef("bass"));
+    expect(hook.result.current.mode).toBe("both");
+    expect(hook.result.current.clefsOn).toEqual({ treble: true, bass: true });
+    act(() => hook.result.current.toggleClef("treble"));
+    expect(hook.result.current.mode).toBe("bass");
+  });
+
+  it("never lets both clefs be turned off", () => {
+    const hook = setup();
+    act(() => hook.result.current.toggleClef("treble"));
+    expect(hook.result.current.mode).toBe("treble");
+  });
+
+  it("deals a card in the new clef's range", () => {
+    const hook = setup();
+    act(() => hook.result.current.toggleClef("treble"));
+    act(() => hook.result.current.toggleClef("bass"));
+    act(() => hook.result.current.toggleClef("treble"));
+    expect(hook.result.current.mode).toBe("bass");
+    expect(hook.result.current.card.midi).toBeLessThanOrEqual(60);
+  });
+
+  it("cancels a pending advance when the clef changes", () => {
+    const hook = setup();
+    hear(hook, hook.result.current.card.midi);
+    act(() => hook.result.current.toggleClef("bass"));
+    const dealt = hook.result.current.card;
+    wait(ADVANCE_DELAY_MS);
+    expect(hook.result.current.card).toBe(dealt);
+  });
+});
+
+describe("accidentals and skipping", () => {
+  it("only deals white keys until accidentals are turned on", () => {
+    const hook = setup();
+    const black = new Set([1, 3, 6, 8, 10]);
+    for (let i = 0; i < 60; i++) {
+      act(() => hook.result.current.skip());
+      expect(black.has(hook.result.current.card.midi % 12)).toBe(false);
+    }
+    act(() => hook.result.current.toggleAccidentals());
+    expect(hook.result.current.accidentals).toBe(true);
+  });
+
+  it("skip deals a different card and resets the pop", () => {
+    const hook = setup();
+    const before = hook.result.current.card.midi;
+    hear(hook, before);
+    act(() => hook.result.current.skip());
+    expect(hook.result.current.card.midi).not.toBe(before);
+    expect(hook.result.current.popped).toBe(false);
+  });
+});
+
+describe("celebrate", () => {
+  it("fires the callback and pops the note", () => {
+    const onCorrect = vi.fn();
+    const hook = setup({ onCorrect });
+    act(() => hook.result.current.celebrate());
+    expect(onCorrect).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.popped).toBe(true);
+  });
+});
+
+describe("cleanup", () => {
+  it("does not touch state after unmount", () => {
+    const hook = setup();
+    hear(hook, hook.result.current.card.midi);
+    hook.unmount();
+    expect(() => vi.advanceTimersByTime(ADVANCE_DELAY_MS * 2)).not.toThrow();
+  });
+});

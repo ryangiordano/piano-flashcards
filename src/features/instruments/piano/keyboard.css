@@ -1,0 +1,4 @@
+.piano-wrap { flex: none; margin-right: 176px; }
+.piano { display: block; width: 100%; height: auto; border-radius: 6px; }
+.piano rect { transition: fill .9s ease; }
+.piano.marked rect { transition: fill .2s ease; }

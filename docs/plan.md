@@ -3,15 +3,42 @@
 Goal: fast sight-reading drill. Show a note on the staff, listen via mic, advance on the correct note. No accounts, no persistence.
 
 ## Architecture
-- Web app (Vite + React + TS), used on iPad/iPhone Safari (optionally "Add to Home Screen"). Chosen over Expo because Expo Go cannot stream mic PCM and a dev build needs Xcode; Safari's `getUserMedia` needs neither.
-- Pitch: Web Audio `AnalyserNode` (4096 window) -> `pitchy` (McLeod) -> MIDI number. A note counts after 4 stable frames above an RMS and clarity threshold.
-- Notation: `vexflow` SVG. Treble or bass staff, or grand staff for "both".
-- Range: C2-C7 (MIDI 36-96). Treble = C4-C7, bass = C2-C4, both = full range.
-- Sharps/flats: black keys, randomly spelled sharp or flat; matching is by MIDI number so enharmonics are equal.
+
+Vite + React + TS web app used in iPad/desktop browsers (not Expo: Expo Go can't stream mic audio and a dev build needs Xcode).
+
+Code is organized as nested feature folders. Each feature owns its UI, logic, CSS and tests, and exposes a small public API through its `index.ts`. Other features import only from that index, never from a feature's internals. Sub-features live inside their parent.
+
+```
+src/
+  App.tsx                       composes the features below
+  features/
+    instruments/                what is being played
+      types.ts                  Instrument = { range, detector settings, Hint component }
+      piano/                    piano range, detector settings, 88-key hint keyboard
+    listening/                  microphone -> pitch
+      pitch.ts                  pure: Hz -> MIDI, clarity gates, stabilizer
+      useMicPitch.ts            Web Audio + pitchy
+    drill/                      the flashcard drill
+      deck/                     card spelling and dealing
+      matching/                 heard frames -> correct / miss events
+      session/                  useDrill: state, timers, hint flow
+      staff/                    VexFlow notation, ghost note, animations
+      celebration/              particle burst
+    sidebar/                    left rail (mic, clef toggles, sharps/flats, hints, skip)
+    score/                      sticky score card
+```
+
+Adding an instrument: create `features/instruments/<name>/` exporting an `Instrument` (playable range, detector settings, and a `Hint` component that draws the instrument's own diagram, e.g. an ocarina fingering chart), then register it in `instruments/index.ts`. Nothing outside `instruments/` needs to change except choosing which instrument is active.
+
+## Tests
+
+`npm test` (Vitest + jsdom + Testing Library). Pure logic (deck, matcher, pitch, keyboard layout) and the `useDrill` session hook are covered. Rendering (VexFlow SVG) and real microphone input are checked by hand.
 
 ## Milestones
-- [x] M1 steel thread: clef modes, accidentals toggle, mic detection, random next card
-- [ ] M2 tuning on a real piano (thresholds, low-octave errors, latency)
-- [ ] M3 flashcard mode: per-card correct/miss, shuffled deck without repeats
-- [ ] M4 test mode: timing and score
-- [ ] M5 PWA install polish; optional MIDI input
+- [x] M1 steel thread: clef toggles, accidentals, mic detection, random next card
+- [x] M2 tuning on a real piano (high-note sensitivity, `?debug`)
+- [x] M3 hints: ghost note + labels + piano keys on a miss
+- [x] M4 UI: rail, score card, animations
+- [x] M5 feature-module refactor + tests
+- [ ] M6 ocarina instrument module (needs the model/key and a verified fingering chart)
+- [ ] M7 test mode (timing/score)

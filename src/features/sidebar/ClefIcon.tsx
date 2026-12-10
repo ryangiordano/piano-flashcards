@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { Barline, Renderer, Stave } from "vexflow";
 
 interface Props {
-  kind: "treble" | "bass" | "both";
+  kind: "treble" | "bass";
   color: string;
   size?: number;
 }
@@ -10,7 +10,6 @@ interface Props {
 const BOX: Record<Props["kind"], [number, number, number, number]> = {
   treble: [4, 30, 30, 66],
   bass: [4, 40, 30, 44],
-  both: [4, 30, 76, 66],
 };
 
 function clefStave(x: number, clef: "treble" | "bass") {
@@ -35,8 +34,7 @@ export function ClefIcon({ kind, color, size = 28 }: Props) {
     ctx.setStrokeStyle(color);
     const [x, y, w, h] = BOX[kind];
     (ctx as unknown as { setViewBox(x: number, y: number, w: number, h: number): void }).setViewBox(x, y, w, h);
-    const staves = kind === "both" ? [clefStave(0, "treble"), clefStave(46, "bass")] : [clefStave(0, kind)];
-    staves.forEach((s) => s.setContext(ctx).draw());
+    clefStave(0, kind).setContext(ctx).draw();
     const svg = el.querySelector("svg");
     if (svg) {
       svg.removeAttribute("style");

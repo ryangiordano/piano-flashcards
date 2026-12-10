@@ -1,0 +1,17 @@
+import type { Instrument } from "../types";
+import { PianoHint } from "./PianoHint";
+
+export const piano: Instrument = {
+  id: "piano",
+  name: "Piano",
+  range: { lo: 36, hi: 96 },
+  detector: {
+    minRms: 0.004,
+    clarityLow: 0.9,
+    clarityHigh: 0.8,
+    highHz: 800,
+    minHz: 50,
+    maxHz: 2300,
+  },
+  Hint: PianoHint,
+};

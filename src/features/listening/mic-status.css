@@ -1,0 +1,2 @@
+.err { position: absolute; left: 90px; top: 20px; right: 20px; margin: 0; padding: 10px 14px; background: #fee2e2; color: #991b1b; border-radius: 10px; z-index: 5; }
+.dbg { position: fixed; left: 80px; bottom: 8px; margin: 0; font: 12px ui-monospace, monospace; color: #666; }

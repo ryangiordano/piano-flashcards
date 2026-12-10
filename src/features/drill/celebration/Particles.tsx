@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import "./celebration.css";
 
 export interface ParticleHandle {
   burst(x: number, y: number): void;

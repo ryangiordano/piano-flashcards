@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Accidental, Formatter, Renderer, Stave, StaveConnector, StaveNote } from "vexflow";
-import { cardName, type Card } from "./notes";
+import { cardName, type Card } from "../deck";
+import "./staff.css";
 
 interface Props {
   card: Card;
