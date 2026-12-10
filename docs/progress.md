@@ -8,7 +8,8 @@
 - [x] Feature-module refactor with tests (`npm test`, 156 tests)
 - [x] Combo counter: correct notes in a row (resets on a miss); the explosion grows until combo 10
 - [x] Settings (clefs, sharps/flats, hints) persist in localStorage; combo does not
-- [ ] Ocarina instrument module
+- [x] Tappable piano keys (sampled grand piano via `smplr`, synth fallback)
+- [ ] M6 animation layer, M7 achievements, M8 ocarina module (see `docs/roadmap.md`)
 - [ ] Test mode (timing/score)
 - [ ] PWA install polish
 
@@ -24,9 +25,14 @@
 - Staff letter labels and row bands were built and removed as noise once the ghost note existed.
 
 ## Next steps
-- Tune thresholds on the real piano with `?debug` (`MIN_RMS`, clarity, `STABLE_FRAMES`).
-- Test mode.
+- M6: spike Motion, measure bundle delta, decide (see `docs/milestones/m6-animation.md`).
+- M7: achievements on top of it.
+- M8 waits on the ocarina model and fingering chart from the user.
+- Tune thresholds on the real piano with `?debug`.
 
 ## Open questions
 - Octave errors on the lowest notes?
+- Ocarina model/key and chart (blocks M8).
+
+## Notes
 - Tappable piano: pressing an on-screen key sounds a synthesized note (`instruments/piano/synth.ts`) and is graded instantly via `useDrill.onKey`; the mic is ignored for `MIC_MUTE_MS` after a tap so it does not grade the speaker.

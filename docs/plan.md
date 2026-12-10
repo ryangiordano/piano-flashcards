@@ -1,6 +1,6 @@
 # Piano Flashcards — plan
 
-Goal: fast sight-reading drill. Show a note on the staff, listen via mic, advance on the correct note. No accounts, no persistence.
+Goal: fast sight-reading drill. Show a note on the staff, listen via mic, advance on the correct note. No accounts; only local preferences (and, from M7, local progress) are stored.
 
 ## Architecture
 
@@ -41,5 +41,8 @@ Adding an instrument: create `features/instruments/<name>/` exporting an `Instru
 - [x] M3 hints: ghost note + labels + piano keys on a miss
 - [x] M4 UI: rail, score card, animations
 - [x] M5 feature-module refactor + tests
-- [ ] M6 ocarina instrument module (needs the model/key and a verified fingering chart)
-- [ ] M7 test mode (timing/score)
+- [x] Tappable piano keys with sampled sound
+- [ ] M6 [animation layer](milestones/m6-animation.md)
+- [ ] M7 [achievements](milestones/m7-achievements.md)
+- [ ] M8 [ocarina module](milestones/m8-ocarina.md) (blocked on model + chart)
+- [ ] M9+ see [roadmap](roadmap.md)
