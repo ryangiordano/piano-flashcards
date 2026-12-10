@@ -1,7 +1,6 @@
 .staff { width: 100% !important; height: 100% !important; }
 .staff svg { width: 100% !important; height: 100% !important; overflow: visible; }
 
-.note-in, .note-pop, .ghost-in, .ghost-out { transform-box: fill-box; transform-origin: center; }
 .note-in { animation: note-in .5s cubic-bezier(.34, 1.56, .64, 1) both; }
 .ghost-in { animation: ghost-in .22s cubic-bezier(.34, 1.56, .64, 1) both; }
 .ghost-out { animation: ghost-out .9s ease-in forwards; }

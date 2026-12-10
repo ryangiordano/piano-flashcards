@@ -16,6 +16,13 @@ const WIDTH = 270;
 const GHOST_COLOR = "#7c3aed";
 const GHOST_SHIFT = 44;
 
+/** Animations scale around the notehead, not the middle of the whole drawing (which includes the stem). */
+function pinOrigin(group: SVGElement, note: StaveNote) {
+  const x = (note.getNoteHeadBeginX() + note.getNoteHeadEndX()) / 2;
+  const y = note.getYs()[0];
+  group.setAttribute("style", `transform-box: view-box; transform-origin: ${x}px ${y}px`);
+}
+
 export function Staff({ card, ghost, grand, tint, popped, hintShown }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const prev = useRef({ sig: "", popped: false, ghost: "", hints: false });
@@ -51,6 +58,7 @@ export function Staff({ card, ghost, grand, tint, popped, hintShown }: Props) {
     const noteGroup = ctx.openGroup() as SVGElement;
     noteGroup.setAttribute("class", `note-main ${noteClass}`);
     Formatter.FormatAndDraw(ctx, target, [note]);
+    pinOrigin(noteGroup, note);
     ctx.closeGroup();
 
     const ghostSig = ghost ? ghost.key + (ghost.accidental ?? "") : "";
@@ -65,6 +73,7 @@ export function Staff({ card, ghost, grand, tint, popped, hintShown }: Props) {
       const entering = hintsOn && (!prev.current.hints || ghostSig !== prev.current.ghost);
       group.setAttribute("class", !hintsOn ? "ghost-out" : entering ? "ghost-in" : "");
       Formatter.FormatAndDraw(ctx, ghost.clef === "treble" ? treble : bass, [gNote]);
+      pinOrigin(group, gNote);
       ctx.closeGroup();
     }
     prev.current = { sig, popped, ghost: ghostSig, hints: hintsOn };

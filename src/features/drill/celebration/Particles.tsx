@@ -1,94 +1,90 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { createBurst, progress, ringRadius, RING_MS, stepSpark, type Spark } from "./physics";
 import "./celebration.css";
 
 export interface ParticleHandle {
   burst(x: number, y: number): void;
 }
 
-interface P {
+interface Flash {
   x: number;
   y: number;
-  vx: number;
-  vy: number;
-  size: number;
-  color: string;
   born: number;
-  life: number;
-  spin: number;
-  rot: number;
-  star: boolean;
 }
 
-const COLORS = ["#16a34a", "#22c55e", "#facc15", "#2563eb", "#a855f7", "#f97316"];
-const COUNT = 48;
+const FLASH_MS = 220;
+const MAX_FRAME_SEC = 0.05;
 
 export const Particles = forwardRef<ParticleHandle>(function Particles(_, handle) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const parts = useRef<P[]>([]);
+  const sparks = useRef<Spark[]>([]);
+  const flashes = useRef<Flash[]>([]);
   const raf = useRef(0);
+  const last = useRef(0);
 
-  const loop = () => {
+  const frame = (now: number) => {
     const c = canvas.current;
     const ctx = c?.getContext("2d");
     if (!c || !ctx) return;
+    const dt = Math.min(MAX_FRAME_SEC, (now - last.current) / 1000);
+    last.current = now;
     const dpr = window.devicePixelRatio || 1;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, c.width, c.height);
-    const now = performance.now();
-    parts.current = parts.current.filter((p) => now - p.born < p.life);
-    for (const p of parts.current) {
-      const t = (now - p.born) / p.life;
-      p.vx *= 0.985;
-      p.vy = p.vy * 0.985 + 0.22;
-      p.x += p.vx;
-      p.y += p.vy;
-      p.rot += p.spin;
-      ctx.save();
-      ctx.globalAlpha = 1 - t * t;
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.rot);
-      ctx.fillStyle = p.color;
-      const r = p.size * (1 - t * 0.5);
-      if (p.star) {
+    ctx.globalCompositeOperation = "lighter";
+    ctx.lineCap = "round";
+
+    flashes.current = flashes.current.filter((f) => now - f.born < RING_MS);
+    for (const f of flashes.current) {
+      const age = now - f.born;
+      const ringT = progress(f.born, RING_MS, now);
+      ctx.strokeStyle = `rgba(255, 247, 174, ${(1 - ringT) * 0.8})`;
+      ctx.lineWidth = 4 * (1 - ringT) + 1;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, ringRadius(ringT), 0, Math.PI * 2);
+      ctx.stroke();
+      if (age < FLASH_MS) {
+        const flashT = age / FLASH_MS;
+        const radius = 36 + flashT * 40;
+        const glow = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, radius);
+        glow.addColorStop(0, `rgba(255, 255, 255, ${1 - flashT})`);
+        glow.addColorStop(1, "rgba(255, 220, 120, 0)");
+        ctx.fillStyle = glow;
         ctx.beginPath();
-        for (let i = 0; i < 10; i++) {
-          const rad = i % 2 ? r * 0.45 : r;
-          const a = (i * Math.PI) / 5;
-          ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
-        }
-        ctx.closePath();
-        ctx.fill();
-      } else {
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.7, 0, Math.PI * 2);
+        ctx.arc(f.x, f.y, radius, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.restore();
     }
-    raf.current = parts.current.length ? requestAnimationFrame(loop) : 0;
+
+    sparks.current = sparks.current.filter((p) => now - p.born < p.life);
+    for (const p of sparks.current) {
+      const t = progress(p.born, p.life, now);
+      const px = p.x;
+      const py = p.y;
+      stepSpark(p, dt);
+      ctx.globalAlpha = 1 - t * t;
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = p.size * (1 - t * 0.6);
+      ctx.beginPath();
+      ctx.moveTo(px - p.vx * 0.03, py - p.vy * 0.03);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    const alive = sparks.current.length > 0 || flashes.current.length > 0;
+    raf.current = alive ? requestAnimationFrame(frame) : 0;
   };
 
   useImperativeHandle(handle, () => ({
     burst(x, y) {
       const now = performance.now();
-      for (let i = 0; i < COUNT; i++) {
-        const a = Math.random() * Math.PI * 2;
-        const speed = 2 + Math.random() * 9;
-        parts.current.push({
-          x,
-          y,
-          vx: Math.cos(a) * speed,
-          vy: Math.sin(a) * speed - 2,
-          size: 4 + Math.random() * 8,
-          color: COLORS[Math.floor(Math.random() * COLORS.length)],
-          born: now,
-          life: 700 + Math.random() * 600,
-          spin: (Math.random() - 0.5) * 0.3,
-          rot: Math.random() * Math.PI,
-          star: Math.random() < 0.45,
-        });
+      sparks.current.push(...createBurst(x, y, now));
+      flashes.current.push({ x, y, born: now });
+      if (!raf.current) {
+        last.current = now;
+        raf.current = requestAnimationFrame(frame);
       }
-      if (!raf.current) raf.current = requestAnimationFrame(loop);
     },
   }));
 
