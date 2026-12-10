@@ -1,6 +1,6 @@
-import type { Heard } from "../../listening";
+import { STABLE_FRAMES, type Heard } from "../../listening";
 
-export const STABLE_FRAMES = 4;
+export { STABLE_FRAMES };
 
 export type MatchEvent = { type: "correct" } | { type: "miss"; midi: number };
 

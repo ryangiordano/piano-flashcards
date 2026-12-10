@@ -40,12 +40,12 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export function burstFor(combo: number): BurstConfig {
   const i = intensityFor(combo);
   return {
-    count: Math.round(lerp(72, 480, i)),
-    speedScale: lerp(1, 1.85, i),
-    sizeScale: lerp(1, 2.1, i),
+    count: Math.round(lerp(72, 400, i)),
+    speedScale: lerp(1, 1.6, i),
+    sizeScale: lerp(1, 1.8, i),
     lifeScale: lerp(1, 1.45, i),
     rings: i >= 1 ? 2 : 1,
-    ringRadius: lerp(170, 480, i),
+    ringRadius: lerp(170, 420, i),
     flashRadius: lerp(36, 115, i),
   };
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PitchDetector } from "pitchy";
 import type { DetectorConfig } from "../instruments";
-import { acceptPitch, clarityNeeded, createStabilizer, isLoudEnough, rmsOf } from "./pitch";
+import { acceptPitch, clarityNeeded, createStabilizer, isLoudEnough, rmsOf, STABLE_FRAMES } from "./pitch";
 import type { Heard } from "./types";
 
 const FFT_SIZE = 4096;
@@ -61,22 +61,24 @@ export function useMicPitch(onFrame: (heard: Heard | null) => void, detector: De
         const rms = rmsOf(buf);
 
         let midi: number | null = null;
+        let reading = `level ${rms.toFixed(4)} (below ${cfg.minRms}, ignored)`;
         if (isLoudEnough(rms, cfg)) {
           const [hz, clarity] = pitch.findPitch(buf, ctx.sampleRate);
-          debugLine(`level ${rms.toFixed(4)} · clarity ${clarity.toFixed(2)} (need ${clarityNeeded(hz, cfg)}) · ${hz.toFixed(0)} Hz`);
+          reading = `level ${rms.toFixed(4)} · clarity ${clarity.toFixed(2)} (need ${clarityNeeded(hz, cfg)}) · ${hz.toFixed(0)} Hz`;
           midi = acceptPitch(hz, clarity, cfg);
-        } else {
-          debugLine(`level ${rms.toFixed(4)} (below ${cfg.minRms}, ignored)`);
         }
-        const stableFrames = stabilizer.push(midi);
+        const { note, stable } = stabilizer.push(midi);
+        debugLine(`${reading} · held ${stable}/${STABLE_FRAMES}`);
 
-        if (midi !== shown) {
-          shown = midi;
+        // The readout follows the same rule the answer check uses: a note counts only once it has held.
+        const confirmed = note !== null && stable >= STABLE_FRAMES ? note : null;
+        if (confirmed !== shown) {
+          shown = confirmed;
           window.clearTimeout(clearTimer);
-          if (midi !== null) setHeardMidi(midi);
+          if (confirmed !== null) setHeardMidi(confirmed);
           else clearTimer = window.setTimeout(() => setHeardMidi(null), HEARD_HOLD_MS);
         }
-        frameRef.current(midi === null ? null : { midi, stableFrames });
+        frameRef.current(note === null ? null : { midi: note, stableFrames: stable });
         raf = requestAnimationFrame(tick);
       };
       raf = requestAnimationFrame(tick);

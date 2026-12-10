@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { piano } from "../instruments/piano";
-import { acceptPitch, clarityNeeded, createStabilizer, hzToMidi, isLoudEnough, rmsOf } from "./pitch";
+import { acceptPitch, clarityNeeded, createStabilizer, hzToMidi, isLoudEnough, rmsOf, STABLE_FRAMES } from "./pitch";
 
 const cfg = piano.detector;
 
@@ -63,20 +63,55 @@ describe("rmsOf", () => {
 describe("createStabilizer", () => {
   it("counts consecutive agreeing frames", () => {
     const s = createStabilizer();
-    expect([s.push(60), s.push(60), s.push(60)]).toEqual([1, 2, 3]);
+    expect([s.push(60).stable, s.push(60).stable, s.push(60).stable]).toEqual([1, 2, 3]);
   });
 
   it("restarts at 1 when the note changes", () => {
     const s = createStabilizer();
     s.push(60);
     s.push(60);
-    expect(s.push(62)).toBe(1);
+    expect(s.push(62)).toEqual({ note: 62, stable: 1 });
   });
 
-  it("resets to 0 on silence", () => {
+  it("starts at nothing", () => {
+    expect(createStabilizer().push(null)).toEqual({ note: null, stable: 0 });
+  });
+
+  it("bridges a short dropout without losing the count", () => {
     const s = createStabilizer();
     s.push(60);
-    expect(s.push(null)).toBe(0);
-    expect(s.push(60)).toBe(1);
+    s.push(60);
+    expect(s.push(null)).toEqual({ note: 60, stable: 2 });
+    expect(s.push(null)).toEqual({ note: 60, stable: 2 });
+    expect(s.push(60)).toEqual({ note: 60, stable: 3 });
+  });
+
+  it("lets go of the note after a long silence", () => {
+    const s = createStabilizer();
+    s.push(60);
+    s.push(null);
+    s.push(null);
+    expect(s.push(null)).toEqual({ note: null, stable: 0 });
+    expect(s.push(60)).toEqual({ note: 60, stable: 1 });
+  });
+
+  it("restores the full gap allowance after every good frame", () => {
+    const s = createStabilizer();
+    s.push(60);
+    s.push(null);
+    s.push(null);
+    s.push(60);
+    s.push(null);
+    expect(s.push(null).note).toBe(60);
+  });
+
+  it("can be made strict", () => {
+    const s = createStabilizer(0);
+    s.push(60);
+    expect(s.push(null)).toEqual({ note: null, stable: 0 });
+  });
+
+  it("uses the same hold length for hearing and answering", () => {
+    expect(STABLE_FRAMES).toBeGreaterThan(1);
   });
 });
