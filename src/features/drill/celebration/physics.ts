@@ -44,7 +44,7 @@ export function burstFor(combo: number): BurstConfig {
     speedScale: lerp(1, 1.85, i),
     sizeScale: lerp(1, 2.1, i),
     lifeScale: lerp(1, 1.45, i),
-    rings: 1 + Math.round(i * 3),
+    rings: i >= 1 ? 2 : 1,
     ringRadius: lerp(170, 480, i),
     flashRadius: lerp(36, 115, i),
   };

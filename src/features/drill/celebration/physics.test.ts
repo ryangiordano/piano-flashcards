@@ -146,9 +146,9 @@ describe("burstFor", () => {
     expect(burstFor(COMBO_CAP + 30)).toEqual(burstFor(COMBO_CAP));
   });
 
-  it("adds more shockwave rings as the combo builds", () => {
-    expect(burstFor(1).rings).toBe(1);
-    expect(burstFor(COMBO_CAP).rings).toBe(4);
+  it("keeps a single shockwave ring until the very top of the combo", () => {
+    for (let combo = 1; combo < COMBO_CAP; combo++) expect(burstFor(combo).rings).toBe(1);
+    expect(burstFor(COMBO_CAP).rings).toBe(2);
   });
 
   it("makes sparks that fly further and live longer at max combo", () => {

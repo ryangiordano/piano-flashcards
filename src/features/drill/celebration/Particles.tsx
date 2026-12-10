@@ -40,8 +40,8 @@ export const Particles = forwardRef<ParticleHandle>(function Particles(_, handle
         const start = f.born + r * RING_STAGGER_MS;
         if (now < start) continue;
         const ringT = progress(start, RING_MS, now);
-        ctx.strokeStyle = `rgba(245, 158, 11, ${(1 - ringT) * 0.95})`;
-        ctx.lineWidth = 9 * (1 - ringT) + 2;
+        ctx.strokeStyle = `rgba(245, 158, 11, ${(1 - ringT) * 0.85})`;
+        ctx.lineWidth = 5 * (1 - ringT) + 1.5;
         ctx.beginPath();
         ctx.arc(f.x, f.y, ringRadius(ringT, f.config.ringRadius * (1 - r * 0.22)), 0, Math.PI * 2);
         ctx.stroke();
