@@ -98,5 +98,5 @@ export function Staff({ card, ghost, grand, tint, labels }: Props) {
     }
   }, [card, ghost, grand, tint, labels]);
 
-  return <div ref={ref} className="staff" />;
+  return <div ref={ref} className={`staff ${grand ? "grand" : ""}`} />;
 }
