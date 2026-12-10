@@ -1,10 +1,12 @@
+import { useEffect } from "react";
 import type { HintProps } from "../types";
 import { Keyboard } from "./Keyboard";
 import { keyLabels } from "./keyLabels";
 import { marksFor } from "./marks";
-import { playNote } from "./synth";
+import { playNote, preloadPiano } from "./synth";
 
 export function PianoHint({ marks, visible, onPlay }: HintProps) {
+  useEffect(preloadPiano, []);
   const press = (midi: number) => {
     playNote(midi);
     onPlay?.(midi);

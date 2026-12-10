@@ -1,3 +1,5 @@
+import { SplendidGrandPiano } from "smplr";
+
 export const noteHz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
 /** Low strings ring longer than high ones. */
@@ -12,6 +14,8 @@ const PARTIALS: ReadonlyArray<readonly [number, number]> = [
 ];
 
 let ctx: AudioContext | null = null;
+let sampled: SplendidGrandPiano | null = null;
+let loading = false;
 
 function context(): AudioContext | null {
   if (!ctx) {
@@ -23,9 +27,30 @@ function context(): AudioContext | null {
   return ctx;
 }
 
+/** Fetches real piano samples in the background; until they arrive, or if they cannot load, notes use the synth below. */
+export function preloadPiano(): void {
+  if (loading) return;
+  const ac = context();
+  if (!ac) return;
+  loading = true;
+  new SplendidGrandPiano(ac, { notesToLoad: { velocityRange: [60, 100], fallback: "nearest" } }).load.then(
+    (piano) => {
+      sampled = piano;
+    },
+    () => {
+      loading = false;
+    },
+  );
+}
+
 export function playNote(midi: number): void {
   const ac = context();
   if (!ac) return;
+  if (sampled) {
+    sampled.start({ note: midi, velocity: 80 });
+    return;
+  }
+  preloadPiano();
   const now = ac.currentTime;
   const end = now + decaySeconds(midi);
 
