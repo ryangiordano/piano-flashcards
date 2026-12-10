@@ -7,11 +7,7 @@
 .ghost-out { animation: ghost-out .9s ease-in forwards; }
 .note-pop { animation: note-pop .32s ease-out forwards; }
 .note-gone { opacity: 0; }
-.fade-in { animation: fade-in .2s ease-out both; }
-.fade-out { animation: fade-out .9s ease-in forwards; }
 @keyframes note-in { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: scale(1); } }
 @keyframes ghost-in { from { opacity: 0; transform: scale(.5); } to { opacity: .75; transform: scale(1); } }
 @keyframes ghost-out { from { opacity: .75; transform: scale(1); } to { opacity: 0; transform: scale(.85); } }
 @keyframes note-pop { to { opacity: 0; transform: scale(1.9); } }
-@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }

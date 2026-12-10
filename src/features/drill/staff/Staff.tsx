@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Accidental, Formatter, Renderer, Stave, StaveConnector, StaveNote } from "vexflow";
-import { cardName, type Card } from "../deck";
+import type { Card } from "../deck";
 import "./staff.css";
 
 interface Props {
@@ -9,17 +9,16 @@ interface Props {
   grand: boolean;
   tint: string;
   popped: boolean;
-  showName: boolean;
+  hintShown: boolean;
 }
 
 const WIDTH = 270;
 const GHOST_COLOR = "#7c3aed";
-const TARGET_COLOR = "#2563eb";
 const GHOST_SHIFT = 44;
 
-export function Staff({ card, ghost, grand, tint, popped, showName }: Props) {
+export function Staff({ card, ghost, grand, tint, popped, hintShown }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  const prev = useRef({ sig: "", popped: false, ghost: "", hints: false, name: false });
+  const prev = useRef({ sig: "", popped: false, ghost: "", hints: false });
 
   useEffect(() => {
     const el = ref.current;
@@ -54,18 +53,8 @@ export function Staff({ card, ghost, grand, tint, popped, showName }: Props) {
     Formatter.FormatAndDraw(ctx, target, [note]);
     ctx.closeGroup();
 
-    const nameOn = showName && !popped;
-    if (nameOn || prev.current.name) {
-      const g = ctx.openGroup() as SVGElement;
-      g.setAttribute("class", nameOn ? (prev.current.name ? "" : "fade-in") : "fade-out");
-      ctx.setFont("Arial", 9, "bold");
-      ctx.setFillStyle(TARGET_COLOR);
-      ctx.fillText(cardName(card), note.getAbsoluteX() + 14, note.getYs()[0] + 3);
-      ctx.closeGroup();
-    }
-
     const ghostSig = ghost ? ghost.key + (ghost.accidental ?? "") : "";
-    const hintsOn = showName;
+    const hintsOn = hintShown;
     if (ghost && (hintsOn || prev.current.hints)) {
       const gNote = new StaveNote({ keys: [ghost.key], duration: "q", clef: ghost.clef });
       if (ghost.accidental) gNote.addModifier(new Accidental(ghost.accidental));
@@ -76,13 +65,10 @@ export function Staff({ card, ghost, grand, tint, popped, showName }: Props) {
       const entering = hintsOn && (!prev.current.hints || ghostSig !== prev.current.ghost);
       group.setAttribute("class", !hintsOn ? "ghost-out" : entering ? "ghost-in" : "");
       Formatter.FormatAndDraw(ctx, ghost.clef === "treble" ? treble : bass, [gNote]);
-      ctx.setFont("Arial", 9, "bold");
-      ctx.setFillStyle(GHOST_COLOR);
-      ctx.fillText(cardName(ghost), gNote.getAbsoluteX() + 14, gNote.getYs()[0] + 3);
       ctx.closeGroup();
     }
-    prev.current = { sig, popped, ghost: ghostSig, hints: hintsOn, name: nameOn };
-  }, [card, ghost, grand, tint, popped, showName]);
+    prev.current = { sig, popped, ghost: ghostSig, hints: hintsOn };
+  }, [card, ghost, grand, tint, popped, hintShown]);
 
   return <div ref={ref} className={`staff ${grand ? "grand" : ""}`} />;
 }
