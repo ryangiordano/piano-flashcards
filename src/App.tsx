@@ -17,7 +17,7 @@ export default function App() {
   const gotTimer = useRef<number>(0);
   const advTimer = useRef<number>(0);
   const busy = useRef(false);
-  const [hint, setHint] = useState(false);
+  const [menu, setMenu] = useState(false);
   const [inline, setInline] = useState(true);
   const preview = new URLSearchParams(location.search).has("preview");
   const [primer, setPrimer] = useState(preview);
@@ -27,8 +27,8 @@ export default function App() {
   const [count, setCount] = useState(0);
   const cardRef = useRef(card);
   cardRef.current = card;
-  const settings = useRef({ mode, accidentals, inline, hint });
-  settings.current = { mode, accidentals, inline, hint };
+  const settings = useRef({ mode, accidentals, inline });
+  settings.current = { mode, accidentals, inline };
   const ignore = useRef<number | null>(null);
   const flagged = useRef<number | null>(null);
   const flashTimer = useRef<number>(0);
@@ -75,12 +75,10 @@ export default function App() {
         flagged.current = heard.midi;
         setGot(null);
         flashFor("bad");
-        if (settings.current.inline || settings.current.hint) {
+        if (settings.current.inline) {
           setGhost(makeCard(heard.midi, settings.current.mode));
           window.clearTimeout(ghostTimer.current);
           ghostTimer.current = window.setTimeout(() => setGhost(null), 3500);
-        }
-        if (settings.current.inline) {
           setPrimer(true);
           window.clearTimeout(primerTimer.current);
           primerTimer.current = window.setTimeout(() => setPrimer(false), 3500);
@@ -100,68 +98,84 @@ export default function App() {
     setCard(nextCard(m, a));
   };
 
+  const modes: { m: ClefMode; icon: string; label: string }[] = [
+    { m: "treble", icon: "T", label: "Treble clef" },
+    { m: "bass", icon: "B", label: "Bass clef" },
+    { m: "both", icon: "T·B", label: "Both clefs" },
+  ];
+
   return (
-    <div className={`app ${flash ?? ""}`}>
-      {!listening ? (
-        <button className="mic-enable" onClick={start}>
-          <span aria-hidden>🎤</span> Enable microphone
+    <div className="app">
+      <nav className={`rail ${menu ? "open" : ""}`}>
+        <button className="item" onClick={() => setMenu(!menu)} aria-label="Toggle menu">
+          <span className="ico">{menu ? "‹" : "☰"}</span>
+          <span className="lbl title">Piano Flashcards</span>
         </button>
-      ) : (
-        <button className="mic-on" onClick={stop}>
-          <span className="dot" /> Mic on · tap to stop
-        </button>
-      )}
 
-      <header>
-        <div className="seg">
-          {(["treble", "bass", "both"] as ClefMode[]).map((m) => (
-            <button key={m} className={m === mode ? "on" : ""} onClick={() => reset(m, accidentals)}>
-              {m}
+        <button className={`item mic ${listening ? "live" : ""}`} onClick={listening ? stop : start}>
+          <span className="ico">🎤</span>
+          <span className="lbl">{listening ? "Mic on · tap to stop" : "Enable microphone"}</span>
+          {listening && <span className="dot" />}
+        </button>
+
+        <div className="divider" />
+
+        {modes.map(({ m, icon, label }) => (
+          <button key={m} className={`item ${m === mode ? "active" : ""}`} onClick={() => reset(m, accidentals)}>
+            <span className="ico mono">{icon}</span>
+            <span className="lbl">{label}</span>
+          </button>
+        ))}
+
+        <div className="divider" />
+
+        <button className={`item ${accidentals ? "active" : ""}`} onClick={() => reset(mode, !accidentals)}>
+          <span className="ico">♯♭</span>
+          <span className="lbl">Sharps &amp; flats</span>
+        </button>
+        <button className={`item ${inline ? "active" : ""}`} onClick={() => setInline(!inline)}>
+          <span className="ico">💡</span>
+          <span className="lbl">Hints</span>
+        </button>
+
+        <div className="spacer" />
+
+        <button className="item" onClick={advance}>
+          <span className="ico">⏭︎</span>
+          <span className="lbl">Skip note</span>
+        </button>
+      </nav>
+
+      <main>
+        <div className={`stage ${flash ?? ""}`}>
+          {!listening && (
+            <button className="mic-pill" onClick={start}>
+              🎤 Enable microphone
             </button>
-          ))}
+          )}
+          {listening && got && <div className="toast">{got}</div>}
+          <Staff card={card} ghost={ghost} grand={mode === "both"} labels={primer} tint={flash === "ok" ? "#16a34a" : flash === "bad" ? "#dc2626" : "#111"} />
         </div>
-        <label>
-          <input type="checkbox" checked={accidentals} onChange={(e) => reset(mode, e.target.checked)} />
-          sharps / flats
-        </label>
-        <label>
-          <input type="checkbox" checked={hint} onChange={(e) => setHint(e.target.checked)} />
-          hint
-        </label>
-        <label>
-          <input type="checkbox" checked={inline} onChange={(e) => setInline(e.target.checked)} />
-          inline hints
-        </label>
-      </header>
 
-      <Staff card={card} ghost={ghost} grand={mode === "both"} labels={primer} tint={flash === "ok" ? "#16a34a" : flash === "bad" ? "#dc2626" : "#111"} />
-
-      <div className={`primer ${primer ? "show" : ""}`}>
-        {!primer && got && <strong className="got">{got}</strong>}
-      </div>
-
-      {(hint || inline) && (
-        <div style={{ visibility: hint || primer ? "visible" : "hidden" }}>
+        <div className="piano-wrap" style={{ visibility: primer ? "visible" : "hidden" }}>
           <Piano highlight={card.midi} color="#2563eb" />
         </div>
-      )}
 
-      <div className="status">
-        <div>Heard: {heardMidi === null ? "—" : midiLabel(heardMidi)}</div>
-        <div>Correct: {count}</div>
-      </div>
+        {debug && <p className="dbg">{debug}</p>}
+        {error && (
+          <p className="err">
+            {/denied|notallowed|permission/i.test(error)
+              ? "Microphone is blocked. In Safari tap the aA button → Website Settings → Microphone → Allow, then reload."
+              : error}
+          </p>
+        )}
+      </main>
 
-      <div className="controls">
-        <button onClick={advance}>Skip</button>
-      </div>
-      {debug && <p className="dbg">{debug}</p>}
-      {error && (
-        <p className="err">
-          {/denied|notallowed|permission/i.test(error)
-            ? "Microphone is blocked. In Safari tap the aA button → Website Settings → Microphone → Allow, then reload."
-            : error}
-        </p>
-      )}
+      <aside className="score">
+        <div className="score-num">{count}</div>
+        <div className="score-lbl">correct</div>
+        <div className="score-heard">heard {heardMidi === null ? "—" : midiLabel(heardMidi)}</div>
+      </aside>
     </div>
   );
 }
