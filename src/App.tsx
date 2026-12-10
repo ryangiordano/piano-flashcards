@@ -99,11 +99,16 @@ export default function App() {
     setCard(nextCard(m, a));
   };
 
-  const modes: { m: ClefMode; label: string }[] = [
-    { m: "treble", label: "Treble clef" },
-    { m: "bass", label: "Bass clef" },
-    { m: "both", label: "Both clefs" },
+  const clefs: { c: "treble" | "bass"; label: string }[] = [
+    { c: "treble", label: "Treble clef" },
+    { c: "bass", label: "Bass clef" },
   ];
+  const on = { treble: mode !== "bass", bass: mode !== "treble" };
+  const toggleClef = (c: "treble" | "bass") => {
+    const next = { ...on, [c]: !on[c] };
+    if (!next.treble && !next.bass) return;
+    reset(next.treble && next.bass ? "both" : next.treble ? "treble" : "bass", accidentals);
+  };
   const marks: KeyMark[] = primer ? [{ midi: card.midi, color: "#2563eb" }] : [];
   if (primer && ghost) marks.push({ midi: ghost.midi, color: "#a855f7" });
 
@@ -123,10 +128,10 @@ export default function App() {
 
         <div className="divider" />
 
-        {modes.map(({ m, label }) => (
-          <button key={m} className={`item clefitem ${m === mode ? "active" : ""}`} onClick={() => reset(m, accidentals)}>
+        {clefs.map(({ c, label }) => (
+          <button key={c} className={`item clefitem ${on[c] ? "active" : ""}`} onClick={() => toggleClef(c)} aria-pressed={on[c]}>
             <span className="ico clef">
-              <ClefIcon kind={m} size={m === "both" ? 34 : 40} color={m === mode ? "#fff" : "#111"} />
+              <ClefIcon kind={c} size={40} color={on[c] ? "#fff" : "#111"} />
             </span>
             <span className="lbl">{label}</span>
           </button>
