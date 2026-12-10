@@ -29,7 +29,7 @@ export function Piano({ marks }: Props) {
     }
   }
   return (
-    <svg className="piano" viewBox={`0 0 ${w * KW} ${KH}`}>
+    <svg className={`piano ${marks.length ? "marked" : ""}`} viewBox={`0 0 ${w * KW} ${KH}`}>
       {whites.map((k) => (
         <rect key={k.midi} x={k.x} y={0} width={KW} height={KH} fill={colorOf(k.midi) ?? "#fff"} stroke="#444" strokeWidth={0.8} />
       ))}

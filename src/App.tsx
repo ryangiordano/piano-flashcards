@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { Staff } from "./Staff";
 import { Piano, type KeyMark } from "./Piano";
 import { ClefIcon } from "./ClefIcon";
+import { Particles, type ParticleHandle } from "./Particles";
 import { nextCard, makeCard, midiLabel, cardName, type ClefMode, type Card } from "./notes";
 import { useMicPitch, type Heard } from "./useMicPitch";
 import "./index.css";
@@ -19,11 +20,12 @@ export default function App() {
   const advTimer = useRef<number>(0);
   const busy = useRef(false);
   const [menu, setMenu] = useState(false);
+  const [popped, setPopped] = useState(false);
+  const particles = useRef<ParticleHandle>(null);
   const [inline, setInline] = useState(true);
   const preview = new URLSearchParams(location.search).has("preview");
   const [primer, setPrimer] = useState(preview);
   const [ghost, setGhost] = useState<Card | null>(() => (preview ? makeCard(62, "both") : null));
-  const ghostTimer = useRef<number>(0);
   const primerTimer = useRef<number>(0);
   const [count, setCount] = useState(0);
   const cardRef = useRef(card);
@@ -33,6 +35,12 @@ export default function App() {
   const ignore = useRef<number | null>(null);
   const flagged = useRef<number | null>(null);
   const flashTimer = useRef<number>(0);
+
+  const celebrate = () => {
+    const r = document.querySelector(".note-main")?.getBoundingClientRect();
+    if (r) particles.current?.burst(r.left + r.width / 2, r.top + r.height / 2);
+    setPopped(true);
+  };
 
   const flashFor = (kind: "ok" | "bad") => {
     setFlash(kind);
@@ -44,10 +52,10 @@ export default function App() {
     const next = nextCard(settings.current.mode, settings.current.accidentals, cardRef.current.midi);
     window.clearTimeout(advTimer.current);
     busy.current = false;
+    setPopped(false);
     setCard(next);
     window.clearTimeout(primerTimer.current);
     setPrimer(false);
-    window.clearTimeout(ghostTimer.current);
     setGhost(null);
   }, []);
 
@@ -66,6 +74,7 @@ export default function App() {
         ignore.current = heard.midi;
         flagged.current = null;
         setCount((c) => c + 1);
+        celebrate();
         setGot(cardName(cardRef.current));
         window.clearTimeout(gotTimer.current);
         gotTimer.current = window.setTimeout(() => setGot(null), 1500);
@@ -78,8 +87,6 @@ export default function App() {
         flashFor("bad");
         if (settings.current.inline) {
           setGhost(makeCard(heard.midi, settings.current.mode));
-          window.clearTimeout(ghostTimer.current);
-          ghostTimer.current = window.setTimeout(() => setGhost(null), 3500);
           setPrimer(true);
           window.clearTimeout(primerTimer.current);
           primerTimer.current = window.setTimeout(() => setPrimer(false), 3500);
@@ -94,6 +101,7 @@ export default function App() {
   const reset = (m: ClefMode, a: boolean) => {
     window.clearTimeout(advTimer.current);
     busy.current = false;
+    setPopped(false);
     setMode(m);
     setAccidentals(a);
     setCard(nextCard(m, a));
@@ -157,14 +165,14 @@ export default function App() {
       </nav>
 
       <main>
-        <div className={`stage ${flash ?? ""}`}>
+        <div className={`stage ${flash ?? ""}`} onClick={preview ? celebrate : undefined}>
           {!listening && (
             <button className="mic-pill" onClick={start}>
               🎤 Enable microphone
             </button>
           )}
           {listening && got && <div className="toast">{got}</div>}
-          <Staff card={card} ghost={ghost} grand={mode === "both"} tint={flash === "ok" ? "#16a34a" : flash === "bad" ? "#dc2626" : "#111"} />
+          <Staff card={card} ghost={ghost} popped={popped} showName={primer} grand={mode === "both"} tint={flash === "ok" ? "#16a34a" : flash === "bad" ? "#dc2626" : "#111"} />
         </div>
 
         <div className="piano-wrap">
@@ -180,6 +188,8 @@ export default function App() {
           </p>
         )}
       </main>
+
+      <Particles ref={particles} />
 
       <aside className="score">
         <div className="score-num">{count}</div>
