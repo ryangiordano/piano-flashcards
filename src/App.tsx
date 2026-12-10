@@ -166,11 +166,6 @@ export default function App() {
 
       <main>
         <div className={`stage ${flash ?? ""}`} onClick={preview ? celebrate : undefined}>
-          {!listening && (
-            <button className="mic-pill" onClick={start}>
-              🎤 Enable microphone
-            </button>
-          )}
           {listening && got && <div className="toast">{got}</div>}
           <Staff card={card} ghost={ghost} popped={popped} showName={primer} grand={mode === "both"} tint={flash === "ok" ? "#16a34a" : flash === "bad" ? "#dc2626" : "#111"} />
         </div>
