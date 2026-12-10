@@ -56,15 +56,3 @@ export function cardName(card: Card): string {
   return `${letter}${acc}${octave}`;
 }
 
-const LETTERS = ["C", "D", "E", "F", "G", "A", "B"];
-const TOP_LINE = { treble: 5 * 7 + 3, bass: 3 * 7 + 5 };
-const K_RANGE = { treble: [-11, 10], bass: [-2, 12] } as const;
-
-export function staffLabels(clef: "treble" | "bass"): { k: number; letter: string }[] {
-  const [lo, hi] = K_RANGE[clef];
-  const out: { k: number; letter: string }[] = [];
-  for (let k = lo; k <= hi; k++) {
-    out.push({ k, letter: LETTERS[(((TOP_LINE[clef] - k) % 7) + 7) % 7] });
-  }
-  return out;
-}

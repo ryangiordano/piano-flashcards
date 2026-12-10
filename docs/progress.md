@@ -1,23 +1,26 @@
 # Progress
 
 ## Status
-- [x] M1 steel thread
-- [ ] M2 real-piano tuning
-- [ ] M3 flashcard mode
-- [ ] M4 test mode
-- [ ] M5 PWA / MIDI
+- [x] M1 steel thread (mic pitch detection, random cards, clef modes, sharps/flats)
+- [x] M2 first real-piano tuning pass (high-note sensitivity, `?debug` readout)
+- [x] Hints: ghost note of what was played + piano keys (blue target, purple played)
+- [x] UI redesign: left rail, sticky score card, always-visible piano
+- [ ] Test mode (timing/score)
+- [ ] PWA install polish
 
 ## Current state
-- Builds and typechecks; pitch detector verified on synthetic harmonic tones C2-C7.
-- Not yet tried with a real microphone and piano.
+- Web app (Vite + React + TS) deployed to GitHub Pages (`npm run deploy`), used in iPad Safari.
+- Staff scales to its container; clef icons are rendered with VexFlow glyphs.
+- `?preview` shows the miss hints without a mic; `?debug` shows live level/clarity.
 
 ## Decisions & deviations
-- Web app instead of Expo, to avoid Xcode/App Store. See plan.md.
-- Dev server uses a self-signed HTTPS cert (`@vitejs/plugin-basic-ssl`) because iOS requires a secure context for the mic.
+- Web instead of Expo: Expo Go can't stream mic audio; a dev build needs Xcode.
+- Chord / hands-together mode was built and removed: mic-only chord detection was too unreliable. Needs MIDI (not available in iOS Safari).
+- Staff letter labels and row bands were built and removed as noise once the ghost note existed.
 
 ## Next steps
-- Run `npm run dev`, open the https Network URL on the iPad, accept the cert warning, tap Start listening.
-- Tune `MIN_RMS`, `MIN_CLARITY`, `STABLE_FRAMES` for the room.
+- Tune thresholds on the real piano with `?debug` (`MIN_RMS`, clarity, `STABLE_FRAMES`).
+- Test mode.
 
 ## Open questions
-- Does YIN/MPM octave-flip on C2-C3 on the actual piano?
+- Octave errors on the lowest notes?

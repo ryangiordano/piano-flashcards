@@ -6,12 +6,17 @@ const KH = 100;
 const BW = 12;
 const BH = 62;
 
-interface Props {
-  highlight: number | null;
+export interface KeyMark {
+  midi: number;
   color: string;
 }
 
-export function Piano({ highlight, color }: Props) {
+interface Props {
+  marks: KeyMark[];
+}
+
+export function Piano({ marks }: Props) {
+  const colorOf = (midi: number) => marks.find((m) => m.midi === midi)?.color;
   const whites: { midi: number; x: number }[] = [];
   const blacks: { midi: number; x: number }[] = [];
   let w = 0;
@@ -26,10 +31,10 @@ export function Piano({ highlight, color }: Props) {
   return (
     <svg className="piano" viewBox={`0 0 ${w * KW} ${KH}`}>
       {whites.map((k) => (
-        <rect key={k.midi} x={k.x} y={0} width={KW} height={KH} fill={k.midi === highlight ? color : "#fff"} stroke="#444" strokeWidth={0.8} />
+        <rect key={k.midi} x={k.x} y={0} width={KW} height={KH} fill={colorOf(k.midi) ?? "#fff"} stroke="#444" strokeWidth={0.8} />
       ))}
       {blacks.map((k) => (
-        <rect key={k.midi} x={k.x} y={0} width={BW} height={BH} rx={1.5} fill={k.midi === highlight ? color : "#111"} stroke="#000" strokeWidth={0.5} />
+        <rect key={k.midi} x={k.x} y={0} width={BW} height={BH} rx={1.5} fill={colorOf(k.midi) ?? "#111"} stroke="#000" strokeWidth={0.5} />
       ))}
     </svg>
   );

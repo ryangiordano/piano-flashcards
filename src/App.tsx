@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { Staff } from "./Staff";
-import { Piano } from "./Piano";
+import { Piano, type KeyMark } from "./Piano";
+import { ClefIcon } from "./ClefIcon";
 import { nextCard, makeCard, midiLabel, cardName, type ClefMode, type Card } from "./notes";
 import { useMicPitch, type Heard } from "./useMicPitch";
 import "./index.css";
@@ -98,11 +99,13 @@ export default function App() {
     setCard(nextCard(m, a));
   };
 
-  const modes: { m: ClefMode; icon: string; label: string }[] = [
-    { m: "treble", icon: "T", label: "Treble clef" },
-    { m: "bass", icon: "B", label: "Bass clef" },
-    { m: "both", icon: "T·B", label: "Both clefs" },
+  const modes: { m: ClefMode; label: string }[] = [
+    { m: "treble", label: "Treble clef" },
+    { m: "bass", label: "Bass clef" },
+    { m: "both", label: "Both clefs" },
   ];
+  const marks: KeyMark[] = primer ? [{ midi: card.midi, color: "#2563eb" }] : [];
+  if (primer && ghost) marks.push({ midi: ghost.midi, color: "#a855f7" });
 
   return (
     <div className="app">
@@ -120,9 +123,11 @@ export default function App() {
 
         <div className="divider" />
 
-        {modes.map(({ m, icon, label }) => (
-          <button key={m} className={`item ${m === mode ? "active" : ""}`} onClick={() => reset(m, accidentals)}>
-            <span className="ico mono">{icon}</span>
+        {modes.map(({ m, label }) => (
+          <button key={m} className={`item clefitem ${m === mode ? "active" : ""}`} onClick={() => reset(m, accidentals)}>
+            <span className="ico clef">
+              <ClefIcon kind={m} size={m === "both" ? 34 : 40} color={m === mode ? "#fff" : "#111"} />
+            </span>
             <span className="lbl">{label}</span>
           </button>
         ))}
@@ -154,11 +159,11 @@ export default function App() {
             </button>
           )}
           {listening && got && <div className="toast">{got}</div>}
-          <Staff card={card} ghost={ghost} grand={mode === "both"} labels={primer} tint={flash === "ok" ? "#16a34a" : flash === "bad" ? "#dc2626" : "#111"} />
+          <Staff card={card} ghost={ghost} grand={mode === "both"} tint={flash === "ok" ? "#16a34a" : flash === "bad" ? "#dc2626" : "#111"} />
         </div>
 
-        <div className="piano-wrap" style={{ visibility: primer ? "visible" : "hidden" }}>
-          <Piano highlight={card.midi} color="#2563eb" />
+        <div className="piano-wrap">
+          <Piano marks={marks} />
         </div>
 
         {debug && <p className="dbg">{debug}</p>}
