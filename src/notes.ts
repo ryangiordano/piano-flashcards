@@ -3,11 +3,9 @@ export type ClefMode = "treble" | "bass" | "both";
 export interface Card {
   midi: number;
   key: string;
-  accidental: "#" | "b" | "##" | "bb" | null;
+  accidental: "#" | "b" | null;
   clef: "treble" | "bass";
 }
-
-import { nextChord } from "./chords";
 
 const SHARP_NAMES = ["c", "c#", "d", "d#", "e", "f", "f#", "g", "g#", "a", "a#", "b"];
 const FLAT_NAMES = ["c", "db", "d", "eb", "e", "f", "gb", "g", "ab", "a", "bb", "b"];
@@ -54,7 +52,7 @@ export function nextCard(mode: ClefMode, useAccidentals: boolean, prev?: number)
 export function cardName(card: Card): string {
   const [name, octave] = card.key.split("/");
   const letter = name[0].toUpperCase();
-  const acc = (card.accidental ?? "").replace(/#/g, "\u266F").replace(/b/g, "\u266D");
+  const acc = card.accidental === "#" ? "\u266F" : card.accidental === "b" ? "\u266D" : "";
   return `${letter}${acc}${octave}`;
 }
 
@@ -69,15 +67,4 @@ export function staffLabels(clef: "treble" | "bass"): { k: number; letter: strin
     out.push({ k, letter: LETTERS[(((TOP_LINE[clef] - k) % 7) + 7) % 7] });
   }
   return out;
-}
-
-export interface Round {
-  cards: Card[];
-  label: string;
-}
-
-export function nextRound(mode: ClefMode, accidentals: boolean, together: boolean, prev?: Round): Round {
-  if (mode === "both" && together) return nextChord(accidentals, prev?.label);
-  const card = nextCard(mode, accidentals, prev?.cards[0]?.midi);
-  return { cards: [card], label: cardName(card) };
 }

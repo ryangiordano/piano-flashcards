@@ -3,7 +3,7 @@ import { Accidental, Formatter, Renderer, Stave, StaveConnector, StaveNote } fro
 import { staffLabels, type Card } from "./notes";
 
 interface Props {
-  cards: Card[];
+  card: Card;
   grand: boolean;
   tint: string;
   labels: boolean;
@@ -11,7 +11,7 @@ interface Props {
 
 const WIDTH = 270;
 
-export function Staff({ cards, grand, tint, labels }: Props) {
+export function Staff({ card, grand, tint, labels }: Props) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -28,7 +28,7 @@ export function Staff({ cards, grand, tint, labels }: Props) {
     const top = grand ? 60 : 70;
     const treble = new Stave(20, top, WIDTH - 75).addClef("treble");
     const bass = new Stave(20, grand ? top + 150 : top, WIDTH - 75).addClef("bass");
-    const staves = grand ? [treble, bass] : [cards[0].clef === "treble" ? treble : bass];
+    const staves = grand ? [treble, bass] : [card.clef === "treble" ? treble : bass];
     staves.forEach((s) => s.setContext(ctx).draw());
     if (labels) {
       const draw = (stave: Stave, clef: "treble" | "bass") => {
@@ -46,7 +46,7 @@ export function Staff({ cards, grand, tint, labels }: Props) {
         draw(treble, "treble");
         draw(bass, "bass");
       } else {
-        draw(cards[0].clef === "treble" ? treble : bass, cards[0].clef);
+        draw(card.clef === "treble" ? treble : bass, card.clef);
       }
     }
 
@@ -55,17 +55,12 @@ export function Staff({ cards, grand, tint, labels }: Props) {
       new StaveConnector(treble, bass).setType("singleLeft").setContext(ctx).draw();
     }
 
-    for (const clef of ["treble", "bass"] as const) {
-      const group = cards.filter((c) => c.clef === clef).sort((x, y) => x.midi - y.midi);
-      if (!group.length) continue;
-      const note = new StaveNote({ keys: group.map((c) => c.key), duration: "q", clef });
-      group.forEach((c, i) => {
-        if (c.accidental) note.addModifier(new Accidental(c.accidental), i);
-      });
-      note.setStyle({ fillStyle: tint, strokeStyle: tint });
-      Formatter.FormatAndDraw(ctx, clef === "treble" ? treble : bass, [note]);
-    }
-  }, [cards, grand, tint, labels]);
+    const target = card.clef === "treble" ? treble : bass;
+    const note = new StaveNote({ keys: [card.key], duration: "q", clef: card.clef });
+    if (card.accidental) note.addModifier(new Accidental(card.accidental));
+    note.setStyle({ fillStyle: tint, strokeStyle: tint });
+    Formatter.FormatAndDraw(ctx, target, [note]);
+  }, [card, grand, tint, labels]);
 
   return <div ref={ref} className="staff" />;
 }
