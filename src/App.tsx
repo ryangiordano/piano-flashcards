@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { burstAtNote, midiLabel, Particles, Stage, useDrill, type ParticleHandle } from "./features/drill";
+import { burstAtNote, cardName, midiLabel, Particles, Stage, useDrill, type ParticleHandle } from "./features/drill";
 import { defaultInstrument } from "./features/instruments";
 import { MicStatus, useMicPitch } from "./features/listening";
 import { ScoreCard } from "./features/score";
@@ -14,7 +14,9 @@ export default function App() {
   const drill = useDrill({ instrument, preview, onCorrect: () => burstAtNote(particles.current) });
   const mic = useMicPitch(drill.onHeard, instrument.detector);
 
-  const marks = drill.hintShown ? { target: drill.card.midi, played: drill.ghost?.midi ?? null } : null;
+  const marks = drill.ghost
+    ? { target: drill.card.midi, targetLabel: cardName(drill.card), played: drill.ghost.midi, playedLabel: cardName(drill.ghost) }
+    : null;
 
   return (
     <div className="app">
@@ -33,7 +35,7 @@ export default function App() {
 
       <main>
         <Stage drill={drill} listening={mic.listening} onClick={preview ? drill.celebrate : undefined} />
-        <instrument.Hint marks={marks} />
+        <instrument.Hint marks={marks} visible={drill.hintShown} />
         <MicStatus error={mic.error} debug={mic.debug} />
       </main>
 

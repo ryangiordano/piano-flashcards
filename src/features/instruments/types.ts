@@ -14,12 +14,16 @@ export interface DetectorConfig {
 
 export interface HintMarks {
   target: number;
+  targetLabel: string;
   played: number | null;
+  playedLabel: string | null;
 }
 
 export interface HintProps {
-  /** `null` means nothing is highlighted. */
+  /** The notes involved in the latest miss. Kept after the hint fades so it can animate out. */
   marks: HintMarks | null;
+  /** Whether the hint is currently showing. */
+  visible: boolean;
 }
 
 export interface Instrument {

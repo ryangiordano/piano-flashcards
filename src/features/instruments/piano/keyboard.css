@@ -1,4 +1,14 @@
-.piano-wrap { flex: none; margin-right: 176px; }
+.piano-wrap { position: relative; flex: none; margin-right: 176px; }
 .piano { display: block; width: 100%; height: auto; border-radius: 6px; }
 .piano rect { transition: fill .9s ease; }
 .piano.marked rect { transition: fill .2s ease; }
+
+.key-label { position: absolute; transform: translateX(-50%); pointer-events: none; z-index: 3; }
+.key-label .chip { position: relative; min-width: 64px; padding: 4px 14px; text-align: center; font-size: 30px; font-weight: 800; border-radius: 12px; }
+.key-label .chip::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 12px; height: 12px; transform: translateX(-50%) rotate(45deg); background: inherit; border-radius: 2px; }
+.key-label .chip.played { background: #ede9fe; color: #7c3aed; }
+.key-label .chip.target { background: #dbeafe; color: #2563eb; }
+.key-label .chip.in { animation: label-in .22s ease-out both; }
+.key-label .chip.out { animation: label-out .9s ease-in forwards; }
+@keyframes label-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes label-out { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-36px); } }

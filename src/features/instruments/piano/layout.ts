@@ -32,3 +32,11 @@ export function layoutKeys(): KeyboardLayout {
   }
   return { whites, blacks, width: whiteCount * KEY_W };
 }
+
+/** Horizontal center of a key, in the keyboard's own units. */
+export function keyCenter(layout: KeyboardLayout, midi: number): number | null {
+  const white = layout.whites.find((k) => k.midi === midi);
+  if (white) return white.x + KEY_W / 2;
+  const black = layout.blacks.find((k) => k.midi === midi);
+  return black ? black.x + BLACK_W / 2 : null;
+}
