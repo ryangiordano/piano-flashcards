@@ -8,7 +8,8 @@ header { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; justify
 .seg button { border: 0; background: #fff; padding: 10px 18px; font-size: 16px; text-transform: capitalize; }
 .seg button.on { background: #111; color: #fff; }
 label { font-size: 16px; display: flex; gap: 8px; align-items: center; }
-.staff svg { overflow: visible; width: min(94vw, 760px); height: auto; }
+.staff { width: min(94vw, 560px) !important; }
+.staff svg { overflow: visible; width: min(94vw, 560px) !important; height: auto !important; }
 .piano { width: min(98vw, 1100px); height: auto; }
 .status { display: flex; gap: 32px; font-size: 22px; }
 .controls { display: flex; gap: 12px; }

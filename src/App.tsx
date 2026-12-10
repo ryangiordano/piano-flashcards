@@ -19,8 +19,9 @@ export default function App() {
   const busy = useRef(false);
   const [hint, setHint] = useState(false);
   const [inline, setInline] = useState(true);
-  const [primer, setPrimer] = useState(false);
-  const [ghost, setGhost] = useState<Card | null>(null);
+  const preview = new URLSearchParams(location.search).has("preview");
+  const [primer, setPrimer] = useState(preview);
+  const [ghost, setGhost] = useState<Card | null>(() => (preview ? makeCard(62, "both") : null));
   const ghostTimer = useRef<number>(0);
   const primerTimer = useRef<number>(0);
   const [count, setCount] = useState(0);

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Accidental, Formatter, Renderer, Stave, StaveConnector, StaveNote } from "vexflow";
-import { staffLabels, type Card } from "./notes";
+import { cardName, staffLabels, type Card } from "./notes";
 
 interface Props {
   card: Card;
@@ -21,10 +21,11 @@ export function Staff({ card, ghost, grand, tint, labels }: Props) {
     const el = ref.current;
     if (!el) return;
     el.innerHTML = "";
-    const height = grand ? 400 : 230;
+    const height = grand ? 290 : 150;
     const renderer = new Renderer(el, Renderer.Backends.SVG);
     renderer.resize(WIDTH, height);
     const ctx = renderer.getContext();
+    (ctx as unknown as { setViewBox(x: number, y: number, w: number, h: number): void }).setViewBox(0, grand ? 30 : 40, WIDTH, height);
     ctx.setFillStyle(tint);
     ctx.setStrokeStyle(tint);
 
@@ -32,6 +33,24 @@ export function Staff({ card, ghost, grand, tint, labels }: Props) {
     const treble = new Stave(20, top, WIDTH - 75).addClef("treble");
     const bass = new Stave(20, grand ? top + 150 : top, WIDTH - 75).addClef("bass");
     const staves = grand ? [treble, bass] : [card.clef === "treble" ? treble : bass];
+    if (labels) {
+      const bands = (stave: Stave, clef: "treble" | "bass") => {
+        staffLabels(clef).forEach(({ k }) => {
+          const onStaff = k >= 0 && k <= 8;
+          const isLine = k % 2 === 0;
+          const a = onStaff ? 0.26 : 0.12;
+          ctx.setFillStyle(isLine ? `rgba(37,99,235,${a})` : `rgba(194,98,40,${a})`);
+          ctx.fillRect(20, stave.getYForLine(k / 2) - 2.5, WIDTH - 24 - 20, 5);
+        });
+      };
+      if (grand) {
+        bands(treble, "treble");
+        bands(bass, "bass");
+      } else {
+        bands(card.clef === "treble" ? treble : bass, card.clef);
+      }
+      ctx.setFillStyle(tint);
+    }
     staves.forEach((s) => s.setContext(ctx).draw());
     if (labels) {
       const draw = (stave: Stave, clef: "treble" | "bass") => {
@@ -72,6 +91,9 @@ export function Staff({ card, ghost, grand, tint, labels }: Props) {
       const group = ctx.openGroup() as SVGElement;
       group.setAttribute("opacity", "0.75");
       Formatter.FormatAndDraw(ctx, ghost.clef === "treble" ? treble : bass, [gNote]);
+      ctx.setFont("Arial", 9, "bold");
+      ctx.setFillStyle(GHOST_COLOR);
+      ctx.fillText(cardName(ghost), gNote.getAbsoluteX() + 14, gNote.getYs()[0] + 3);
       ctx.closeGroup();
     }
   }, [card, ghost, grand, tint, labels]);
