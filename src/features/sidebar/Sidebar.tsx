@@ -13,6 +13,7 @@ interface Props {
   hints: boolean;
   onToggleHints: () => void;
   onSkip: () => void;
+  onOpenStats: () => void;
 }
 
 const CLEFS = [
@@ -55,6 +56,11 @@ export function Sidebar(p: Props) {
       <button className={`item ${p.hints ? "active" : ""}`} onClick={p.onToggleHints} aria-pressed={p.hints}>
         <span className="ico">💡</span>
         <span className="lbl">Hints</span>
+      </button>
+
+      <button className="item" onClick={p.onOpenStats}>
+        <span className="ico">📊</span>
+        <span className="lbl">Stats</span>
       </button>
 
       <div className="spacer" />

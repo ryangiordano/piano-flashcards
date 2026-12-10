@@ -1,5 +1,6 @@
 import type { Instrument } from "../types";
 import { PianoHint } from "./PianoHint";
+import { playFlourish } from "./synth";
 
 export const piano: Instrument = {
   id: "piano",
@@ -14,4 +15,5 @@ export const piano: Instrument = {
     maxHz: 2300,
   },
   Hint: PianoHint,
+  celebrate: playFlourish,
 };

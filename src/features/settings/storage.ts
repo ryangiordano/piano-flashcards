@@ -1,3 +1,5 @@
+import { defaultStore, readJson, writeJson, type Store } from "../storage";
+
 export type ClefSetting = "treble" | "bass" | "both";
 
 export interface Settings {
@@ -12,26 +14,9 @@ export const DEFAULT_SETTINGS: Settings = { mode: "treble", accidentals: false, 
 
 const MODES: readonly string[] = ["treble", "bass", "both"];
 
-type Store = Pick<Storage, "getItem" | "setItem">;
-
-/** Storage can be missing or throw (private browsing, blocked cookies), so every access is guarded. */
-function defaultStore(): Store | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
 /** Reads each saved field on its own, so one bad value does not discard the others. */
 export function loadSettings(store: Store | null = defaultStore()): Settings {
-  let saved: unknown;
-  try {
-    const raw = store?.getItem(STORAGE_KEY);
-    saved = raw ? JSON.parse(raw) : null;
-  } catch {
-    saved = null;
-  }
+  const saved = readJson(STORAGE_KEY, store);
   const s = typeof saved === "object" && saved !== null ? (saved as Record<string, unknown>) : {};
   return {
     mode: typeof s.mode === "string" && MODES.includes(s.mode) ? (s.mode as ClefSetting) : DEFAULT_SETTINGS.mode,
@@ -41,9 +26,5 @@ export function loadSettings(store: Store | null = defaultStore()): Settings {
 }
 
 export function saveSettings(settings: Settings, store: Store | null = defaultStore()): void {
-  try {
-    store?.setItem(STORAGE_KEY, JSON.stringify(settings));
-  } catch {
-    // Settings simply will not persist.
-  }
+  writeJson(STORAGE_KEY, settings, store);
 }

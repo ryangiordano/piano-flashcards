@@ -4,7 +4,7 @@ import { piano } from "../../instruments/piano";
 import { cardName } from "../deck";
 import { loadSettings, STORAGE_KEY } from "../../settings";
 import { STABLE_FRAMES } from "../matching/matcher";
-import { ADVANCE_DELAY_MS, FLASH_MS, GOT_MS, HINT_MS, MIC_MUTE_MS, useDrill } from "./useDrill";
+import { ADVANCE_DELAY_MS, FLASH_MS, GOT_MS, HINT_MS, MIC_MUTE_MS, useDrill, type DrillEvent } from "./useDrill";
 
 beforeEach(() => {
   localStorage.clear();
@@ -12,7 +12,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-function setup(options: { preview?: boolean; onCorrect?: () => void } = {}) {
+function setup(options: { preview?: boolean; onCorrect?: () => void; onEvent?: (e: DrillEvent) => void; weightOf?: (midi: number) => number } = {}) {
   return renderHook(() => useDrill({ instrument: piano, ...options }));
 }
 
@@ -352,5 +352,53 @@ describe("pressing on-screen keys", () => {
     wait(200);
     hear(hook, hook.result.current.card.midi);
     expect(hook.result.current.combo).toBe(1);
+  });
+});
+
+describe("events and weighting", () => {
+  it("emits correct with the target note and combo", () => {
+    const events: DrillEvent[] = [];
+    const hook = setup({ onEvent: (e) => events.push(e) });
+    const target = hook.result.current.card.midi;
+    hear(hook, target);
+    expect(events).toEqual([{ type: "correct", midi: target, combo: 1 }]);
+  });
+
+  it("emits a miss naming the target and the note played", () => {
+    const events: DrillEvent[] = [];
+    const hook = setup({ onEvent: (e) => events.push(e) });
+    const target = hook.result.current.card.midi;
+    const wrong = wrongNoteFor(hook);
+    hear(hook, wrong);
+    expect(events).toEqual([{ type: "miss", target, played: wrong }]);
+  });
+
+  it("emits skip when a card is skipped or abandoned by a clef change", () => {
+    const events: DrillEvent[] = [];
+    const hook = setup({ onEvent: (e) => events.push(e) });
+    act(() => hook.result.current.skip());
+    act(() => hook.result.current.toggleClef("bass"));
+    expect(events.map((e) => e.type)).toEqual(["skip", "skip"]);
+  });
+
+  it("does not emit skip when the card advances on its own after a correct note", () => {
+    const events: DrillEvent[] = [];
+    const hook = setup({ onEvent: (e) => events.push(e) });
+    hear(hook, hook.result.current.card.midi);
+    wait(ADVANCE_DELAY_MS);
+    expect(events.map((e) => e.type)).toEqual(["correct"]);
+  });
+
+  it("deals using the weights it is given", () => {
+    const seq: number[] = [];
+    const hook = setup({ weightOf: (m) => (m === 72 ? 1e6 : 0.000001) });
+    for (let i = 0; i < 12; i++) {
+      seq.push(hook.result.current.card.midi);
+      act(() => hook.result.current.skip());
+    }
+    seq.slice(1).forEach((midi, i) => {
+      if (seq[i] === 72) expect(midi).not.toBe(72);
+      else expect(midi).toBe(72);
+    });
   });
 });

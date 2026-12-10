@@ -1,4 +1,5 @@
 import { SplendidGrandPiano } from "smplr";
+import { LAST_MIDI } from "./layout";
 
 export const noteHz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
@@ -43,20 +44,27 @@ export function preloadPiano(): void {
   );
 }
 
-export function playNote(midi: number): void {
+export interface PlayOptions {
+  /** Seconds from now to start the note. */
+  delay?: number;
+  /** MIDI velocity, 1-127. */
+  velocity?: number;
+}
+
+export function playNote(midi: number, { delay = 0, velocity = 80 }: PlayOptions = {}): void {
   const ac = context();
   if (!ac) return;
+  const now = ac.currentTime + delay;
   if (sampled) {
-    sampled.start({ note: midi, velocity: 80 });
+    sampled.start({ note: midi, velocity, time: now });
     return;
   }
   preloadPiano();
-  const now = ac.currentTime;
   const end = now + decaySeconds(midi);
 
   const out = ac.createGain();
   out.gain.setValueAtTime(0.0001, now);
-  out.gain.exponentialRampToValueAtTime(0.32, now + 0.006);
+  out.gain.exponentialRampToValueAtTime(0.32 * (velocity / 80), now + 0.006);
   out.gain.exponentialRampToValueAtTime(0.0001, end);
 
   const tone = ac.createBiquadFilter();
@@ -76,4 +84,28 @@ export function playNote(midi: number): void {
     osc.start(now);
     osc.stop(end + 0.05);
   }
+}
+
+export interface FlourishNote {
+  midi: number;
+  /** Seconds after the flourish starts. */
+  at: number;
+  velocity: number;
+}
+
+const FLOURISH_STEP_S = 0.075;
+/** Major triad from the root, up an octave, then a high sparkle on the third. */
+const FLOURISH_INTERVALS = [0, 4, 7, 12, 16];
+
+/** A quick rising arpeggio of the root's major chord: always consonant with the note that was just played. */
+export function flourishNotes(root: number, top = LAST_MIDI): FlourishNote[] {
+  return FLOURISH_INTERVALS.map((interval, i, all) => ({
+    midi: root + interval,
+    at: i * FLOURISH_STEP_S,
+    velocity: i === all.length - 1 ? 55 : 62 + i * 8,
+  })).filter((n) => n.midi <= top);
+}
+
+export function playFlourish(root: number): void {
+  for (const n of flourishNotes(root)) playNote(n.midi, { delay: n.at, velocity: n.velocity });
 }

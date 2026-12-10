@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { candidates, nextCard, playableRange } from "./deal";
+import { candidates, nextCard, pickWeighted, playableRange } from "./deal";
 import { isBlackKey } from "./notes";
 
 const PIANO = { lo: 36, hi: 96 };
@@ -67,5 +67,39 @@ describe("nextCard", () => {
     const range = { lo: 69, hi: 89 };
     const cards = sample(100, () => nextCard("bass", true, undefined, range));
     expect(cards.every((c) => c.midi >= 69 && c.midi <= 89)).toBe(true);
+  });
+});
+
+describe("pickWeighted", () => {
+  const pool = [60, 62, 64];
+
+  it("picks uniformly when there is no weight function", () => {
+    expect(pickWeighted(pool, undefined, () => 0)).toBe(60);
+    expect(pickWeighted(pool, undefined, () => 0.999)).toBe(64);
+  });
+
+  it("gives each note a slice of the roll proportional to its weight", () => {
+    const weight = (m: number) => (m === 62 ? 8 : 1);
+    expect(pickWeighted(pool, weight, () => 0)).toBe(60);
+    expect(pickWeighted(pool, weight, () => 0.2)).toBe(62);
+    expect(pickWeighted(pool, weight, () => 0.85)).toBe(62);
+    expect(pickWeighted(pool, weight, () => 0.95)).toBe(64);
+  });
+
+  it("never picks a zero-weight note and survives all-zero or negative weights", () => {
+    expect(pickWeighted(pool, (m) => (m === 64 ? 1 : 0), () => 0)).toBe(64);
+    expect(pool).toContain(pickWeighted(pool, () => 0, () => 0.5));
+    expect(pool).toContain(pickWeighted(pool, () => -3, () => 0.5));
+  });
+
+  it("deals the weighted note far more often in practice", () => {
+    const cards = sample(1000, () => nextCard("treble", false, undefined, PIANO, Math.random, (m) => (m === 72 ? 20 : 1)));
+    const share = cards.filter((c) => c.midi === 72).length / cards.length;
+    expect(share).toBeGreaterThan(0.3);
+  });
+
+  it("still never repeats the previous note when it is the heaviest", () => {
+    const cards = sample(200, () => nextCard("treble", false, 72, PIANO, Math.random, (m) => (m === 72 ? 1000 : 1)));
+    expect(cards.every((c) => c.midi !== 72)).toBe(true);
   });
 });
