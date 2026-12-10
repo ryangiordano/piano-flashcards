@@ -34,8 +34,8 @@ export default function App() {
       />
 
       <main>
-        <Stage drill={drill} listening={mic.listening} onClick={preview ? drill.celebrate : undefined} />
-        <instrument.Hint marks={marks} visible={drill.hintShown} />
+        <Stage drill={drill} onClick={preview ? drill.celebrate : undefined} />
+        <instrument.Hint marks={marks} visible={drill.hintShown} onPlay={drill.onKey} />
         <MicStatus error={mic.error} debug={mic.debug} />
       </main>
 

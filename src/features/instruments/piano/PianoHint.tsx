@@ -2,11 +2,16 @@ import type { HintProps } from "../types";
 import { Keyboard } from "./Keyboard";
 import { keyLabels } from "./keyLabels";
 import { marksFor } from "./marks";
+import { playNote } from "./synth";
 
-export function PianoHint({ marks, visible }: HintProps) {
+export function PianoHint({ marks, visible, onPlay }: HintProps) {
+  const press = (midi: number) => {
+    playNote(midi);
+    onPlay?.(midi);
+  };
   return (
     <div className="piano-wrap">
-      <Keyboard marks={visible ? marksFor(marks) : []} />
+      <Keyboard marks={visible ? marksFor(marks) : []} onKey={press} />
       {marks &&
         keyLabels(marks).map((l) => (
           <div key={`${l.kind}-${l.text}`} className="key-label" style={{ left: `${l.leftPct}%`, bottom: `calc(100% + ${6 + l.tier * 58}px)` }}>

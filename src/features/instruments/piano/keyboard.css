@@ -1,5 +1,7 @@
 .piano-wrap { position: relative; flex: none; margin-right: 176px; }
-.piano { display: block; width: 100%; height: auto; border-radius: 6px; }
+.piano { display: block; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; width: 100%; height: auto; border-radius: 6px; }
+.piano rect { cursor: pointer; }
+.piano rect:active { filter: brightness(.82); transition: none; }
 .piano rect { transition: fill .9s ease; }
 .piano.marked rect { transition: fill .2s ease; }
 

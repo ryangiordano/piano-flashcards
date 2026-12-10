@@ -5,7 +5,7 @@
 - [x] M2 first real-piano tuning pass (high-note sensitivity, `?debug` readout)
 - [x] Hints: ghost note of what was played + piano keys (blue target, purple played)
 - [x] UI redesign: left rail, sticky score card, always-visible piano
-- [x] Feature-module refactor with tests (`npm test`, 149 tests)
+- [x] Feature-module refactor with tests (`npm test`, 156 tests)
 - [x] Combo counter: correct notes in a row (resets on a miss); the explosion grows until combo 10
 - [x] Settings (clefs, sharps/flats, hints) persist in localStorage; combo does not
 - [ ] Ocarina instrument module
@@ -29,3 +29,4 @@
 
 ## Open questions
 - Octave errors on the lowest notes?
+- Tappable piano: pressing an on-screen key sounds a synthesized note (`instruments/piano/synth.ts`) and is graded instantly via `useDrill.onKey`; the mic is ignored for `MIC_MUTE_MS` after a tap so it does not grade the speaker.

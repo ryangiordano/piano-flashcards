@@ -3,12 +3,14 @@ import type { Instrument } from "../../instruments";
 import type { Heard } from "../../listening";
 import { loadSettings, saveSettings } from "../../settings";
 import { cardName, makeCard, nextCard, type Card, type ClefMode } from "../deck";
-import { createMatcher, type Matcher } from "../matching/matcher";
+import { createMatcher, type MatchEvent, type Matcher } from "../matching/matcher";
 
 export const ADVANCE_DELAY_MS = 1500;
 export const FLASH_MS = 300;
 export const GOT_MS = 1500;
 export const HINT_MS = 3500;
+/** After an on-screen key sounds, the mic is ignored this long so it does not grade the speaker. */
+export const MIC_MUTE_MS = 1600;
 
 export type Flash = "ok" | "bad" | null;
 
@@ -41,6 +43,7 @@ export function useDrill({ instrument, preview = false, onCorrect }: DrillOption
 
   const [matcher] = useState<Matcher>(() => createMatcher());
   const busy = useRef(false);
+  const micMutedUntil = useRef(0);
   const timers = useRef({ advance: 0, flash: 0, got: 0, hint: 0 });
 
   useEffect(() => saveSettings({ mode, accidentals, hints }), [mode, accidentals, hints]);
@@ -75,12 +78,9 @@ export function useDrill({ instrument, preview = false, onCorrect }: DrillOption
     setGhost(null);
   }, []);
 
-  const onHeard = useCallback(
-    (heard: Heard | null) => {
+  const resolve = useCallback(
+    (event: MatchEvent) => {
       const { card, hints, mode } = live.current;
-      const event = matcher.frame(heard, card.midi, busy.current);
-      if (!event) return;
-
       if (event.type === "correct") {
         celebrate();
         setGot(cardName(card));
@@ -103,7 +103,26 @@ export function useDrill({ instrument, preview = false, onCorrect }: DrillOption
         timers.current.hint = window.setTimeout(() => setHintShown(false), HINT_MS);
       }
     },
-    [advance, celebrate, matcher],
+    [advance, celebrate],
+  );
+
+  const onHeard = useCallback(
+    (heard: Heard | null) => {
+      if (performance.now() < micMutedUntil.current) return;
+      const event = matcher.frame(heard, live.current.card.midi, busy.current);
+      if (event) resolve(event);
+    },
+    [matcher, resolve],
+  );
+
+  /** A key pressed on screen is exact, so it needs no listening or settling. */
+  const onKey = useCallback(
+    (midi: number) => {
+      micMutedUntil.current = performance.now() + MIC_MUTE_MS;
+      if (busy.current) return;
+      resolve(midi === live.current.card.midi ? { type: "correct" } : { type: "miss", midi });
+    },
+    [resolve],
   );
 
   const reset = (nextMode: ClefMode, nextAccidentals: boolean) => {
@@ -136,6 +155,7 @@ export function useDrill({ instrument, preview = false, onCorrect }: DrillOption
     popped,
     combo,
     onHeard,
+    onKey,
     celebrate,
     skip: advance,
     toggleClef,

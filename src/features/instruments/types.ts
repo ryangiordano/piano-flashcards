@@ -24,6 +24,8 @@ export interface HintProps {
   marks: HintMarks | null;
   /** Whether the hint is currently showing. */
   visible: boolean;
+  /** Called when the player presses a key on the on-screen instrument. The instrument also makes the sound. */
+  onPlay?: (midi: number) => void;
 }
 
 export interface Instrument {

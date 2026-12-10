@@ -4,7 +4,7 @@ import { piano } from "../../instruments/piano";
 import { cardName } from "../deck";
 import { loadSettings, STORAGE_KEY } from "../../settings";
 import { STABLE_FRAMES } from "../matching/matcher";
-import { ADVANCE_DELAY_MS, FLASH_MS, GOT_MS, HINT_MS, useDrill } from "./useDrill";
+import { ADVANCE_DELAY_MS, FLASH_MS, GOT_MS, HINT_MS, MIC_MUTE_MS, useDrill } from "./useDrill";
 
 beforeEach(() => {
   localStorage.clear();
@@ -303,5 +303,54 @@ describe("cleanup", () => {
     hear(hook, hook.result.current.card.midi);
     hook.unmount();
     expect(() => vi.advanceTimersByTime(ADVANCE_DELAY_MS * 2)).not.toThrow();
+  });
+});
+
+describe("pressing on-screen keys", () => {
+  const press = (hook: Hook, midi: number) => act(() => hook.result.current.onKey(midi));
+
+  it("counts the right key immediately, with no settling", () => {
+    const hook = setup();
+    press(hook, hook.result.current.card.midi);
+    expect(hook.result.current.combo).toBe(1);
+    expect(hook.result.current.flash).toBe("ok");
+  });
+
+  it("treats a wrong key as a miss and resets the combo", () => {
+    const hook = setup();
+    press(hook, hook.result.current.card.midi);
+    wait(ADVANCE_DELAY_MS);
+    press(hook, wrongNoteFor(hook));
+    expect(hook.result.current.combo).toBe(0);
+    expect(hook.result.current.flash).toBe("bad");
+    expect(hook.result.current.hintShown).toBe(true);
+  });
+
+  it("flags the same wrong key every time it is pressed", () => {
+    const hook = setup();
+    const wrong = wrongNoteFor(hook);
+    press(hook, wrong);
+    wait(FLASH_MS);
+    expect(hook.result.current.flash).toBeNull();
+    press(hook, wrong);
+    expect(hook.result.current.flash).toBe("bad");
+  });
+
+  it("ignores keys while the next card is pending", () => {
+    const hook = setup();
+    press(hook, hook.result.current.card.midi);
+    press(hook, hook.result.current.card.midi);
+    expect(hook.result.current.combo).toBe(1);
+  });
+
+  it("ignores the mic while the speaker is sounding, then listens again", () => {
+    const hook = setup();
+    press(hook, wrongNoteFor(hook));
+    wait(MIC_MUTE_MS - 100);
+    hear(hook, hook.result.current.card.midi);
+    expect(hook.result.current.combo).toBe(0);
+    wait(200);
+    hear(hook, hook.result.current.card.midi);
+    expect(hook.result.current.combo).toBe(1);
   });
 });
