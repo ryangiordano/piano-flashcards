@@ -4,14 +4,17 @@ import { staffLabels, type Card } from "./notes";
 
 interface Props {
   card: Card;
+  ghost: Card | null;
   grand: boolean;
   tint: string;
   labels: boolean;
 }
 
 const WIDTH = 270;
+const GHOST_COLOR = "#7c3aed";
+const GHOST_SHIFT = 44;
 
-export function Staff({ card, grand, tint, labels }: Props) {
+export function Staff({ card, ghost, grand, tint, labels }: Props) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -60,7 +63,18 @@ export function Staff({ card, grand, tint, labels }: Props) {
     if (card.accidental) note.addModifier(new Accidental(card.accidental));
     note.setStyle({ fillStyle: tint, strokeStyle: tint });
     Formatter.FormatAndDraw(ctx, target, [note]);
-  }, [card, grand, tint, labels]);
+
+    if (ghost) {
+      const gNote = new StaveNote({ keys: [ghost.key], duration: "q", clef: ghost.clef });
+      if (ghost.accidental) gNote.addModifier(new Accidental(ghost.accidental));
+      gNote.setStyle({ fillStyle: GHOST_COLOR, strokeStyle: GHOST_COLOR });
+      gNote.setXShift(GHOST_SHIFT);
+      const group = ctx.openGroup() as SVGElement;
+      group.setAttribute("opacity", "0.75");
+      Formatter.FormatAndDraw(ctx, ghost.clef === "treble" ? treble : bass, [gNote]);
+      ctx.closeGroup();
+    }
+  }, [card, ghost, grand, tint, labels]);
 
   return <div ref={ref} className="staff" />;
 }

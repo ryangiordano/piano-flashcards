@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { Staff } from "./Staff";
 import { Piano } from "./Piano";
-import { nextCard, midiLabel, cardName, type ClefMode, type Card } from "./notes";
+import { nextCard, makeCard, midiLabel, cardName, type ClefMode, type Card } from "./notes";
 import { useMicPitch, type Heard } from "./useMicPitch";
 import "./index.css";
 
@@ -20,12 +20,14 @@ export default function App() {
   const [hint, setHint] = useState(false);
   const [inline, setInline] = useState(true);
   const [primer, setPrimer] = useState(false);
+  const [ghost, setGhost] = useState<Card | null>(null);
+  const ghostTimer = useRef<number>(0);
   const primerTimer = useRef<number>(0);
   const [count, setCount] = useState(0);
   const cardRef = useRef(card);
   cardRef.current = card;
-  const settings = useRef({ mode, accidentals, inline });
-  settings.current = { mode, accidentals, inline };
+  const settings = useRef({ mode, accidentals, inline, hint });
+  settings.current = { mode, accidentals, inline, hint };
   const ignore = useRef<number | null>(null);
   const flagged = useRef<number | null>(null);
   const flashTimer = useRef<number>(0);
@@ -43,6 +45,8 @@ export default function App() {
     setCard(next);
     window.clearTimeout(primerTimer.current);
     setPrimer(false);
+    window.clearTimeout(ghostTimer.current);
+    setGhost(null);
   }, []);
 
   const onFrame = useCallback(
@@ -70,6 +74,11 @@ export default function App() {
         flagged.current = heard.midi;
         setGot(null);
         flashFor("bad");
+        if (settings.current.inline || settings.current.hint) {
+          setGhost(makeCard(heard.midi, settings.current.mode));
+          window.clearTimeout(ghostTimer.current);
+          ghostTimer.current = window.setTimeout(() => setGhost(null), 3500);
+        }
         if (settings.current.inline) {
           setPrimer(true);
           window.clearTimeout(primerTimer.current);
@@ -124,7 +133,7 @@ export default function App() {
         </label>
       </header>
 
-      <Staff card={card} grand={mode === "both"} labels={primer} tint={flash === "ok" ? "#16a34a" : flash === "bad" ? "#dc2626" : "#111"} />
+      <Staff card={card} ghost={ghost} grand={mode === "both"} labels={primer} tint={flash === "ok" ? "#16a34a" : flash === "bad" ? "#dc2626" : "#111"} />
 
       <div className={`primer ${primer ? "show" : ""}`}>
         {!primer && got && <strong className="got">{got}</strong>}
