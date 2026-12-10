@@ -2,3 +2,10 @@
 .score-num { font-size: 40px; font-weight: 800; line-height: 1; }
 .score-lbl { margin-top: 2px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #777; }
 .score-heard { margin-top: 8px; font-size: 16px; font-variant-numeric: tabular-nums; color: #444; }
+.score-num { transition: color .2s; }
+.score.warm .score-num { color: #ea580c; }
+.score.hot .score-num { color: #dc2626; }
+.score.max .score-num { color: #d97706; text-shadow: 0 0 14px rgba(251, 191, 36, .7); }
+.score.max { box-shadow: 0 2px 4px rgba(0,0,0,.06), 0 0 0 2px #fbbf24, 0 10px 28px rgba(251, 191, 36, .45); }
+.score-num.bump { animation: bump .28s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes bump { from { transform: scale(1.5); } to { transform: scale(1); } }

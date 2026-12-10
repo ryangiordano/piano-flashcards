@@ -15,8 +15,8 @@ export interface DrillOptions {
   instrument: Instrument;
   /** Starts with the miss hints showing, for checking the visuals without a mic. */
   preview?: boolean;
-  /** Called when a correct note is heard, or when `celebrate` is called directly. */
-  onCorrect?: () => void;
+  /** Called with the new combo whenever a correct note is heard, or when `celebrate` is called directly. */
+  onCorrect?: (combo: number) => void;
 }
 
 export function useDrill({ instrument, preview = false, onCorrect }: DrillOptions) {
@@ -30,11 +30,11 @@ export function useDrill({ instrument, preview = false, onCorrect }: DrillOption
   const [flash, setFlash] = useState<Flash>(null);
   const [got, setGot] = useState<string | null>(null);
   const [popped, setPopped] = useState(false);
-  const [count, setCount] = useState(0);
+  const [combo, setCombo] = useState(0);
 
-  const live = useRef({ mode, accidentals, hints, card, range, onCorrect });
+  const live = useRef({ mode, accidentals, hints, card, range, onCorrect, combo });
   useLayoutEffect(() => {
-    live.current = { mode, accidentals, hints, card, range, onCorrect };
+    live.current = { mode, accidentals, hints, card, range, onCorrect, combo };
   });
 
   const [matcher] = useState<Matcher>(() => createMatcher());
@@ -53,7 +53,10 @@ export function useDrill({ instrument, preview = false, onCorrect }: DrillOption
   };
 
   const celebrate = useCallback(() => {
-    live.current.onCorrect?.();
+    const next = live.current.combo + 1;
+    live.current.combo = next;
+    setCombo(next);
+    live.current.onCorrect?.(next);
     setPopped(true);
   }, []);
 
@@ -75,7 +78,6 @@ export function useDrill({ instrument, preview = false, onCorrect }: DrillOption
       if (!event) return;
 
       if (event.type === "correct") {
-        setCount((c) => c + 1);
         celebrate();
         setGot(cardName(card));
         window.clearTimeout(timers.current.got);
@@ -86,6 +88,8 @@ export function useDrill({ instrument, preview = false, onCorrect }: DrillOption
         return;
       }
 
+      live.current.combo = 0;
+      setCombo(0);
       setGot(null);
       flashFor("bad");
       if (hints) {
@@ -126,7 +130,7 @@ export function useDrill({ instrument, preview = false, onCorrect }: DrillOption
     flash,
     got,
     popped,
-    count,
+    combo,
     onHeard,
     celebrate,
     skip: advance,

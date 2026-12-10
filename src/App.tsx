@@ -11,7 +11,7 @@ const preview = new URLSearchParams(location.search).has("preview");
 export default function App() {
   const instrument = defaultInstrument;
   const particles = useRef<ParticleHandle>(null);
-  const drill = useDrill({ instrument, preview, onCorrect: () => burstAtNote(particles.current) });
+  const drill = useDrill({ instrument, preview, onCorrect: (combo) => burstAtNote(particles.current, combo) });
   const mic = useMicPitch(drill.onHeard, instrument.detector);
 
   const marks = drill.ghost
@@ -40,7 +40,7 @@ export default function App() {
       </main>
 
       <Particles ref={particles} />
-      <ScoreCard correct={drill.count} heard={mic.heardMidi === null ? null : midiLabel(mic.heardMidi)} />
+      <ScoreCard combo={drill.combo} heard={mic.heardMidi === null ? null : midiLabel(mic.heardMidi)} />
     </div>
   );
 }

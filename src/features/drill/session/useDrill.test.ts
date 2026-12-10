@@ -25,7 +25,7 @@ describe("starting state", () => {
     const { result } = setup();
     expect(result.current.mode).toBe("treble");
     expect(result.current.hints).toBe(true);
-    expect(result.current.count).toBe(0);
+    expect(result.current.combo).toBe(0);
     expect(result.current.card.midi).toBeGreaterThanOrEqual(60);
     expect(result.current.card.midi).toBeLessThanOrEqual(96);
     expect(result.current.ghost).toBeNull();
@@ -40,22 +40,22 @@ describe("starting state", () => {
 });
 
 describe("playing the right note", () => {
-  it("scores, celebrates and flashes green", () => {
+  it("starts a combo, celebrates and flashes green", () => {
     const onCorrect = vi.fn();
     const hook = setup({ onCorrect });
     const card = hook.result.current.card;
     hear(hook, card.midi);
-    expect(hook.result.current.count).toBe(1);
+    expect(hook.result.current.combo).toBe(1);
     expect(hook.result.current.flash).toBe("ok");
     expect(hook.result.current.popped).toBe(true);
     expect(hook.result.current.got).toBe(cardName(card));
-    expect(onCorrect).toHaveBeenCalledTimes(1);
+    expect(onCorrect).toHaveBeenCalledWith(1);
   });
 
   it("ignores notes that have not held steady yet", () => {
     const hook = setup();
     hear(hook, hook.result.current.card.midi, STABLE_FRAMES - 1);
-    expect(hook.result.current.count).toBe(0);
+    expect(hook.result.current.combo).toBe(0);
   });
 
   it("waits before dealing the next card, and ignores input meanwhile", () => {
@@ -66,7 +66,7 @@ describe("playing the right note", () => {
     expect(hook.result.current.card).toBe(first);
     silence(hook);
     hear(hook, first.midi);
-    expect(hook.result.current.count).toBe(1);
+    expect(hook.result.current.combo).toBe(1);
 
     wait(1);
     expect(hook.result.current.card.midi).not.toBe(first.midi);
@@ -92,7 +92,6 @@ describe("playing the wrong note", () => {
     expect(hook.result.current.flash).toBe("bad");
     expect(hook.result.current.ghost?.midi).toBe(wrong);
     expect(hook.result.current.hintShown).toBe(true);
-    expect(hook.result.current.count).toBe(0);
   });
 
   it("hides the hint after a while but keeps the ghost until the next card", () => {
@@ -130,6 +129,51 @@ describe("playing the wrong note", () => {
     silence(hook);
     hear(hook, wrongNoteFor(hook));
     expect(hook.result.current.got).toBeNull();
+  });
+});
+
+describe("combo", () => {
+  function playRight(hook: Hook) {
+    hear(hook, hook.result.current.card.midi);
+    wait(ADVANCE_DELAY_MS);
+    silence(hook);
+  }
+
+  it("grows with each correct note in a row and reports it", () => {
+    const onCorrect = vi.fn();
+    const hook = setup({ onCorrect });
+    playRight(hook);
+    playRight(hook);
+    playRight(hook);
+    expect(hook.result.current.combo).toBe(3);
+    expect(onCorrect.mock.calls.map((c) => c[0])).toEqual([1, 2, 3]);
+  });
+
+  it("resets to zero on a wrong note", () => {
+    const hook = setup();
+    playRight(hook);
+    playRight(hook);
+    hear(hook, wrongNoteFor(hook));
+    expect(hook.result.current.combo).toBe(0);
+  });
+
+  it("starts over after a reset", () => {
+    const onCorrect = vi.fn();
+    const hook = setup({ onCorrect });
+    playRight(hook);
+    hear(hook, wrongNoteFor(hook));
+    silence(hook);
+    playRight(hook);
+    expect(onCorrect.mock.calls.map((c) => c[0])).toEqual([1, 1]);
+  });
+
+  it("is kept when you skip a note or change clefs", () => {
+    const hook = setup();
+    playRight(hook);
+    playRight(hook);
+    act(() => hook.result.current.skip());
+    act(() => hook.result.current.toggleClef("bass"));
+    expect(hook.result.current.combo).toBe(2);
   });
 });
 
@@ -191,11 +235,12 @@ describe("accidentals and skipping", () => {
 });
 
 describe("celebrate", () => {
-  it("fires the callback and pops the note", () => {
+  it("fires the callback with the new combo and pops the note", () => {
     const onCorrect = vi.fn();
     const hook = setup({ onCorrect });
     act(() => hook.result.current.celebrate());
-    expect(onCorrect).toHaveBeenCalledTimes(1);
+    act(() => hook.result.current.celebrate());
+    expect(onCorrect.mock.calls.map((c) => c[0])).toEqual([1, 2]);
     expect(hook.result.current.popped).toBe(true);
   });
 });

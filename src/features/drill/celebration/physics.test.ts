@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createBurst, DRAG, progress, ringRadius, RING_RADIUS, SPARK_COUNT, stepSpark } from "./physics";
+import { burstFor, COMBO_CAP, createBurst, DRAG, intensityFor, progress, ringRadius, stepSpark } from "./physics";
 
 function seeded(seed = 1) {
   let s = seed;
@@ -10,10 +10,11 @@ function seeded(seed = 1) {
 }
 
 describe("createBurst", () => {
-  const sparks = createBurst(100, 200, 5000, seeded());
+  const config = burstFor(1);
+  const sparks = createBurst(100, 200, 5000, config, seeded());
 
   it("creates the full set of sparks at the burst point", () => {
-    expect(sparks).toHaveLength(SPARK_COUNT);
+    expect(sparks).toHaveLength(config.count);
     expect(sparks.every((p) => p.x === 100 && p.y === 200 && p.born === 5000)).toBe(true);
   });
 
@@ -90,8 +91,50 @@ describe("progress", () => {
 
 describe("ringRadius", () => {
   it("grows outward and ends at the full radius", () => {
-    expect(ringRadius(0)).toBe(0);
-    expect(ringRadius(0.5)).toBeGreaterThan(ringRadius(0.25));
-    expect(ringRadius(1)).toBe(RING_RADIUS);
+    expect(ringRadius(0, 200)).toBe(0);
+    expect(ringRadius(0.5, 200)).toBeGreaterThan(ringRadius(0.25, 200));
+    expect(ringRadius(1, 200)).toBe(200);
+  });
+});
+
+describe("intensityFor", () => {
+  it("is 0 for a single note and 1 at the cap", () => {
+    expect(intensityFor(1)).toBe(0);
+    expect(intensityFor(COMBO_CAP)).toBe(1);
+  });
+
+  it("never goes past the cap or below zero", () => {
+    expect(intensityFor(COMBO_CAP + 50)).toBe(1);
+    expect(intensityFor(0)).toBe(0);
+  });
+});
+
+describe("burstFor", () => {
+  it("starts at the baseline explosion", () => {
+    expect(burstFor(1)).toMatchObject({ count: 72, rings: 1, speedScale: 1, sizeScale: 1 });
+  });
+
+  it("grows with every note in a row", () => {
+    for (let combo = 2; combo <= COMBO_CAP; combo++) {
+      expect(burstFor(combo).count).toBeGreaterThan(burstFor(combo - 1).count);
+      expect(burstFor(combo).ringRadius).toBeGreaterThan(burstFor(combo - 1).ringRadius);
+    }
+  });
+
+  it("stops growing at the cap", () => {
+    expect(burstFor(COMBO_CAP + 30)).toEqual(burstFor(COMBO_CAP));
+  });
+
+  it("adds more shockwave rings as the combo builds", () => {
+    expect(burstFor(1).rings).toBe(1);
+    expect(burstFor(COMBO_CAP).rings).toBe(3);
+  });
+
+  it("makes sparks that fly further and live longer at max combo", () => {
+    const small = createBurst(0, 0, 0, burstFor(1), seeded(7));
+    const big = createBurst(0, 0, 0, burstFor(COMBO_CAP), seeded(7));
+    const speed = (ps: typeof small) => ps.reduce((n, p) => n + Math.hypot(p.vx, p.vy), 0) / ps.length;
+    expect(speed(big)).toBeGreaterThan(speed(small));
+    expect(big[0].life).toBeGreaterThan(small[0].life);
   });
 });

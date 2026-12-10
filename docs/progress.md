@@ -5,7 +5,8 @@
 - [x] M2 first real-piano tuning pass (high-note sensitivity, `?debug` readout)
 - [x] Hints: ghost note of what was played + piano keys (blue target, purple played)
 - [x] UI redesign: left rail, sticky score card, always-visible piano
-- [x] Feature-module refactor with tests (`npm test`, 83 tests)
+- [x] Feature-module refactor with tests (`npm test`, 121 tests)
+- [x] Combo counter: correct notes in a row (resets on a miss); the explosion grows until combo 20
 - [ ] Ocarina instrument module
 - [ ] Test mode (timing/score)
 - [ ] PWA install polish
