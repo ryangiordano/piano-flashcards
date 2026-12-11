@@ -18,7 +18,7 @@
 
 ## Current state
 - Code lives in nested feature folders under `src/features/` (see `docs/plan.md`).
-- Web app (Vite + React + TS) deployed to GitHub Pages (`npm run deploy`), used in iPad Safari.
+- Web app (Vite + React + TS) used in iPad Safari. GitHub Actions (`.github/workflows/ci.yml`) runs lint, type-check, tests and the build on PRs and pushes, and deploys `main` to GitHub Pages (Pages source is set to "GitHub Actions"). `npm run deploy` (the old `gh-pages` branch push) no longer updates the live site.
 - Staff scales to its container; clef icons are rendered with VexFlow glyphs.
 - `?preview` shows the miss hints without a mic; `?debug` shows live level/clarity.
 

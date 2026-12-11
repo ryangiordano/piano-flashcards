@@ -18,4 +18,4 @@ Order is a suggestion; the milestones with plan files carry the detail.
 - New behavior ships with tests next to the code.
 - Features are nested and colocated; share by hoisting to the lowest common ancestor.
 - Settings and progress live in guarded localStorage with per-field validation.
-- Do not break production: `npm run lint && npx tsc -b && npm test` before `npm run deploy`.
+- Do not break production: CI (`.github/workflows/ci.yml`) runs lint, type-check, tests and the build on every PR and push to `main`, and deploys `main` to Pages only if they pass. Run `npm run lint && npx tsc -b && npm test` locally first.
