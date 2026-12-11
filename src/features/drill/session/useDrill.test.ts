@@ -459,18 +459,58 @@ describe("arpeggio practice", () => {
     expect(hook.result.current.popped).toBe(false);
   });
 
-  it("counts a wrong note mid-chord as a miss on that chord, keeping the position", () => {
+  it("counts a wrong note mid-chord as a miss on that chord and starts the chord over", () => {
     const events: DrillEvent[] = [];
     const hook = setup({ onEvent: (e) => events.push(e) });
     const { id } = hook.result.current.deal;
     const notes = midis(hook);
     hear(hook, notes[0]);
     hear(hook, notes[1] + 1);
-    expect(hook.result.current.step).toBe(1);
+    expect(hook.result.current.step).toBe(0);
+    expect(hook.result.current.card.midi).toBe(notes[0]);
+    expect(hook.result.current.missStep).toBe(1);
     expect(hook.result.current.flash).toBe("bad");
     expect(hook.result.current.hintShown).toBe(true);
     expect(hook.result.current.ghost?.midi).toBe(notes[1] + 1);
     expect(events).toEqual([{ type: "miss", id, played: notes[1] + 1 }]);
+  });
+
+  it("needs the whole chord again after a restart", () => {
+    const events: DrillEvent[] = [];
+    const hook = setup({ onEvent: (e) => events.push(e) });
+    const notes = midis(hook);
+    hear(hook, notes[0]);
+    hear(hook, notes[1] + 1);
+    silence(hook);
+    notes.forEach((m) => hear(hook, m));
+    expect(hook.result.current.combo).toBe(1);
+    expect(events.map((e) => e.type)).toEqual(["miss", "correct"]);
+  });
+
+  it("points the hint at the note that was missed, not at the restarted first note", () => {
+    const hook = setup();
+    const notes = midis(hook);
+    hear(hook, notes[0]);
+    hear(hook, notes[1] + 1);
+    expect(hook.result.current.missStep).toBe(1);
+    expect(hook.result.current.deal.cards[hook.result.current.missStep].midi).toBe(notes[1]);
+  });
+
+  it("restarts from the first note even when hints are off", () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...arpeggios, hints: false }));
+    const hook = setup();
+    const notes = midis(hook);
+    hear(hook, notes[0]);
+    hear(hook, notes[1] + 1);
+    expect(hook.result.current.step).toBe(0);
+    expect(hook.result.current.hintShown).toBe(false);
+  });
+
+  it("misses on the first note leave the position unchanged", () => {
+    const hook = setup();
+    hear(hook, midis(hook)[0] + 1);
+    expect(hook.result.current.step).toBe(0);
+    expect(hook.result.current.missStep).toBe(0);
   });
 
   it("resets the combo on a mid-chord miss", () => {

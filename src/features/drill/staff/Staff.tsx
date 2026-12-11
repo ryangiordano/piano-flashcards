@@ -8,6 +8,8 @@ interface Props {
   cards: Card[];
   /** Which of `cards` is being waited for. */
   step: number;
+  /** Which of `cards` the ghost note sits beside: where the wrong note was played. */
+  ghostStep: number;
   ghost: Card | null;
   grand: boolean;
   tint: string;
@@ -39,7 +41,7 @@ function stemNote(card: Card, color: string): StaveNote {
   return note;
 }
 
-export function Staff({ cards, step, ghost, grand, tint, popped, hintShown }: Props) {
+export function Staff({ cards, step, ghostStep, ghost, grand, tint, popped, hintShown }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const prev = useRef({ sig: "", popped: false, ghost: "", hints: false });
 
@@ -96,7 +98,7 @@ export function Staff({ cards, step, ghost, grand, tint, popped, hintShown }: Pr
       const gVoice = new Voice({ numBeats: 1, beatValue: 4 }).addTickables([gNote]);
       gNote.setStave(gStave);
       new Formatter().joinVoices([gVoice]).format([gVoice], formatWidth);
-      gNote.setXShift(real[step].getAbsoluteX() - gNote.getAbsoluteX() + GHOST_SHIFT);
+      gNote.setXShift(real[ghostStep].getAbsoluteX() - gNote.getAbsoluteX() + GHOST_SHIFT);
       const group = ctx.openGroup() as SVGElement;
       group.setAttribute("opacity", "0.75");
       const entering = hintsOn && (!prev.current.hints || ghostSig !== prev.current.ghost);
@@ -106,7 +108,7 @@ export function Staff({ cards, step, ghost, grand, tint, popped, hintShown }: Pr
       ctx.closeGroup();
     }
     prev.current = { sig, popped, ghost: ghostSig, hints: hintsOn };
-  }, [cards, step, ghost, grand, tint, popped, hintShown]);
+  }, [cards, step, ghostStep, ghost, grand, tint, popped, hintShown]);
 
   return <div ref={ref} className={`staff ${grand ? "grand" : ""}`} />;
 }

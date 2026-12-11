@@ -21,7 +21,7 @@ With sharps/flats off, only chords whose notes are all natural are dealt (C, F, 
 `useDrill` holds a `deal` (one note or one chord) and a `step`. The current target `card` is `deal.cards[step]`, so the matcher, hints, ghost note and keyboard marks work unchanged:
 - A correct note before the last step advances `step` with a green flash, with no celebration.
 - The last correct note celebrates, shows the title, plays the flourish and advances the deal as today.
-- A wrong note is a miss at the current step; the combo resets and hints show for that step.
+- A wrong note is a miss: the combo resets, the hint points at the note that was missed, and the chord starts over from its first note (`missStep` keeps the hint's position after `step` resets).
 - Combo counts finished chords, not single notes.
 
 ### Memory

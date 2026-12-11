@@ -23,8 +23,9 @@ export default function App() {
   });
   const mic = useMicPitch(drill.onHeard, instrument.detector);
 
+  const missed = drill.deal.cards[drill.missStep];
   const marks = drill.ghost
-    ? { target: drill.card.midi, targetLabel: cardName(drill.card), played: drill.ghost.midi, playedLabel: cardName(drill.ghost) }
+    ? { target: missed.midi, targetLabel: cardName(missed), played: drill.ghost.midi, playedLabel: cardName(drill.ghost) }
     : null;
 
   return (

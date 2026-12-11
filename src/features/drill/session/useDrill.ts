@@ -42,6 +42,8 @@ export function useDrill({ instrument, preview = false, onCorrect, onEvent, weig
   const [practice, setPractice] = useState<Practice>(saved.practice);
   const [deal, setDeal] = useState<Deal>(() => nextDeal(saved.practice, saved.mode, saved.accidentals, undefined, range, Math.random, weightOf));
   const [step, setStep] = useState(0);
+  /** Where in the deal the latest wrong note was played; the hint points here even though a miss restarts the chord. */
+  const [missStep, setMissStep] = useState(0);
   const card = deal.cards[step];
   const [ghost, setGhost] = useState<Card | null>(() => (preview ? makeCard(62, "both") : null));
   const [hintShown, setHintShown] = useState(preview);
@@ -125,6 +127,12 @@ export function useDrill({ instrument, preview = false, onCorrect, onEvent, weig
       setCombo(0);
       setGot(null);
       flashFor("bad");
+      setMissStep(step);
+      if (step > 0) {
+        live.current.step = 0;
+        live.current.card = deal.cards[0];
+        setStep(0);
+      }
       if (hints) {
         setGhost(makeCard(event.midi, mode));
         setHintShown(true);
@@ -190,6 +198,7 @@ export function useDrill({ instrument, preview = false, onCorrect, onEvent, weig
     card,
     deal,
     step,
+    missStep,
     ghost,
     hintShown,
     flash,
