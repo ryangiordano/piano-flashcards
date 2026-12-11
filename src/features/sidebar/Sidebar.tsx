@@ -10,6 +10,8 @@ interface Props {
   onToggleClef: (clef: "treble" | "bass") => void;
   accidentals: boolean;
   onToggleAccidentals: () => void;
+  arpeggios: boolean;
+  onToggleArpeggios: () => void;
   hints: boolean;
   onToggleHints: () => void;
   onSkip: () => void;
@@ -52,6 +54,10 @@ export function Sidebar(p: Props) {
       <button className={`item ${p.accidentals ? "active" : ""}`} onClick={p.onToggleAccidentals} aria-pressed={p.accidentals}>
         <span className="ico">♯♭</span>
         <span className="lbl">Sharps &amp; flats</span>
+      </button>
+      <button className={`item ${p.arpeggios ? "active" : ""}`} onClick={p.onToggleArpeggios} aria-pressed={p.arpeggios}>
+        <span className="ico">🎼</span>
+        <span className="lbl">Arpeggios</span>
       </button>
       <button className={`item ${p.hints ? "active" : ""}`} onClick={p.onToggleHints} aria-pressed={p.hints}>
         <span className="ico">💡</span>

@@ -5,16 +5,16 @@ import "./stage.css";
 const TINTS = { ok: "#16a34a", bad: "#dc2626", idle: "#111" } as const;
 
 interface Props {
-  drill: Pick<Drill, "mode" | "card" | "ghost" | "hintShown" | "flash" | "got" | "popped">;
+  drill: Pick<Drill, "mode" | "deal" | "step" | "ghost" | "hintShown" | "flash" | "got" | "popped">;
   onClick?: () => void;
 }
 
 export function Stage({ drill, onClick }: Props) {
-  const { mode, card, ghost, hintShown, flash, got, popped } = drill;
+  const { mode, deal, step, ghost, hintShown, flash, got, popped } = drill;
   return (
     <div className={`stage ${flash ?? ""}`} onClick={onClick}>
       {got && <div className="toast">{got}</div>}
-      <Staff card={card} ghost={ghost} popped={popped} hintShown={hintShown} grand={mode === "both"} tint={TINTS[flash ?? "idle"]} />
+      <Staff cards={deal.cards} step={step} ghost={ghost} popped={popped} hintShown={hintShown} grand={mode === "both"} tint={TINTS[flash ?? "idle"]} />
     </div>
   );
 }

@@ -6,7 +6,10 @@ interface Props {
   history: History;
   /** Playable MIDI range, inclusive. */
   range: { lo: number; hi: number };
+  /** Name of a note on the keyboard, for the columns. */
   label: (midi: number) => string;
+  /** Name for any history id, a note or a chord, for the trickiest list. */
+  idLabel: (id: string) => string;
   isBlackKey: (midi: number) => boolean;
   onClear: () => void;
   onClose: () => void;
@@ -15,15 +18,15 @@ interface Props {
 const describe = (misses: number, attempts: number) =>
   attempts === 0 ? "not seen yet" : `missed ${misses} of the last ${attempts}`;
 
-export function StatsPanel({ history, range, label, isBlackKey, onClear, onClose }: Props) {
+export function StatsPanel({ history, range, label, idLabel, isBlackKey, onClear, onClose }: Props) {
   const [active, setActive] = useState<number | null>(null);
   const [confirming, setConfirming] = useState(false);
 
   const notes: number[] = [];
-  for (let m = range.lo; m <= range.hi; m++) if (!isBlackKey(m) || history[m]) notes.push(m);
+  for (let m = range.lo; m <= range.hi; m++) if (!isBlackKey(m) || history[String(m)]) notes.push(m);
   const tricky = trickiest(history);
   const anyHistory = Object.keys(history).length > 0;
-  const shown = active === null ? null : noteStats(history, active);
+  const shown = active === null ? null : noteStats(history, String(active));
 
   return (
     <div className="stats-backdrop" onClick={onClose}>
@@ -44,7 +47,7 @@ export function StatsPanel({ history, range, label, isBlackKey, onClear, onClose
             </p>
             <div className="columns">
               {notes.map((midi) => {
-                const { missRate, misses, attempts } = noteStats(history, midi);
+                const { missRate, misses, attempts } = noteStats(history, String(midi));
                 return (
                   <button
                     key={midi}
@@ -66,8 +69,8 @@ export function StatsPanel({ history, range, label, isBlackKey, onClear, onClose
             ) : (
               <ol className="tricky">
                 {tricky.map((n) => (
-                  <li key={n.midi}>
-                    <strong>{label(n.midi)}</strong> {describe(n.misses, n.attempts)}
+                  <li key={n.id}>
+                    <strong>{idLabel(n.id)}</strong> {describe(n.misses, n.attempts)}
                   </li>
                 ))}
               </ol>

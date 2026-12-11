@@ -20,8 +20,12 @@ describe("synth", () => {
       expect(notes.map((n) => n.at)).toEqual([...notes.map((n) => n.at)].sort((a, b) => a - b));
     });
 
+    it("plays a minor third for minor chords", () => {
+      expect(flourishNotes(60, "min").map((n) => n.midi)).toEqual([60, 63, 67, 72, 75]);
+    });
+
     it("drops notes above the top of the keyboard", () => {
-      expect(flourishNotes(100, 108).map((n) => n.midi)).toEqual([100, 104, 107]);
+      expect(flourishNotes(100, "maj", 108).map((n) => n.midi)).toEqual([100, 104, 107]);
     });
   });
 });

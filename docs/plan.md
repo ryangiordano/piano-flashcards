@@ -45,5 +45,6 @@ Adding an instrument: create `features/instruments/<name>/` exporting an `Instru
 - [ ] M6 [animation layer](milestones/m6-animation.md)
 - [ ] M7 [achievements](milestones/m7-achievements.md)
 - [ ] M8 [ocarina module](milestones/m8-ocarina.md) (blocked on model + chart)
-- [ ] M13 [note memory & stats](milestones/m13-note-memory.md)
+- [x] M13 [note memory & stats](milestones/m13-note-memory.md)
+- [ ] M14 [arpeggio cards](milestones/m14-arpeggio-cards.md)
 - [ ] M9+ see [roadmap](roadmap.md)

@@ -7,8 +7,8 @@ Deal the notes the player misses more often, and show which notes those are. Sta
 
 ### Events out of the drill
 `useDrill` gets two optional options, matching the event stream M7 specifies:
-- `onEvent(event)` with `correct { midi, combo }`, `miss { target, played }`, `skip` (a card was abandoned: skip button, clef change).
-- `weightOf(midi) => number`, used by `nextCard` to bias dealing. The deck knows nothing about memory; `App` composes the two features.
+- `onEvent(event)` with `correct { id, combo }`, `miss { id, played }`, `skip` (a card was abandoned: skip button, clef or practice change). `id` is the MIDI number for a note or a chord id (see M14).
+- `weightOf(id) => number`, used by the dealer to bias dealing. The deck knows nothing about memory; `App` composes the two features.
 
 ### Feature layout
 ```
@@ -24,7 +24,7 @@ src/features/memory/
 - An outcome is recorded when a card ends in a correct note: **clean** if no wrong note was played on that card first, otherwise **missed**. A card that is skipped records nothing.
 - Per note we keep the last `WINDOW` (10) outcomes, so old mistakes fade as the note is relearned.
 - Weight = `1 + 4 * missRate` for a seen note, `UNSEEN_WEIGHT` (2) for a note with no history so coverage still grows. A mastered note keeps weight 1 and still appears.
-- Keys are notes (MIDI numbers) for now. Chord mode (see roadmap) would key by chord id.
+- History keys are card ids: a MIDI number for a note, `c:<pitch class>:<quality>` for a chord (M14).
 
 ### UI
 - Sidebar "Stats" item opens a panel: one column per natural note (plus any accidental with history), height = recent miss rate, tap a column for its numbers, a "trickiest notes" list as the text view, and a "Clear memory" button that needs a second tap to confirm.

@@ -36,5 +36,5 @@ export interface Instrument {
   detector: DetectorConfig;
   Hint: ComponentType<HintProps>;
   /** A short sound played when the player gets a note right. */
-  celebrate?: (midi: number) => void;
+  celebrate?: (midi: number, quality?: "maj" | "min") => void;
 }

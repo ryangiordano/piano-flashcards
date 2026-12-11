@@ -94,18 +94,18 @@ export interface FlourishNote {
 }
 
 const FLOURISH_STEP_S = 0.075;
-/** Major triad from the root, up an octave, then a high sparkle on the third. */
-const FLOURISH_INTERVALS = [0, 4, 7, 12, 16];
+/** Triad from the root, up an octave, then a high sparkle on the third. */
+const FLOURISH_INTERVALS = { maj: [0, 4, 7, 12, 16], min: [0, 3, 7, 12, 15] };
 
-/** A quick rising arpeggio of the root's major chord: always consonant with the note that was just played. */
-export function flourishNotes(root: number, top = LAST_MIDI): FlourishNote[] {
-  return FLOURISH_INTERVALS.map((interval, i, all) => ({
+/** A quick rising arpeggio of the root's chord, major unless told otherwise: always consonant with what was just played. */
+export function flourishNotes(root: number, quality: "maj" | "min" = "maj", top = LAST_MIDI): FlourishNote[] {
+  return FLOURISH_INTERVALS[quality].map((interval, i, all) => ({
     midi: root + interval,
     at: i * FLOURISH_STEP_S,
     velocity: i === all.length - 1 ? 55 : 62 + i * 8,
   })).filter((n) => n.midi <= top);
 }
 
-export function playFlourish(root: number): void {
-  for (const n of flourishNotes(root)) playNote(n.midi, { delay: n.at, velocity: n.velocity });
+export function playFlourish(root: number, quality: "maj" | "min" = "maj"): void {
+  for (const n of flourishNotes(root, quality)) playNote(n.midi, { delay: n.at, velocity: n.velocity });
 }

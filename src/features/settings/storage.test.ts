@@ -13,22 +13,27 @@ function fakeStore(initial?: string) {
 
 describe("loadSettings", () => {
   it("uses the defaults when nothing is saved, with hints on", () => {
-    expect(loadSettings(fakeStore())).toEqual({ mode: "treble", accidentals: false, hints: true });
+    expect(loadSettings(fakeStore())).toEqual({ mode: "treble", practice: "notes", accidentals: false, hints: true });
     expect(DEFAULT_SETTINGS.hints).toBe(true);
   });
 
   it("restores everything that was saved", () => {
-    const saved = JSON.stringify({ mode: "both", accidentals: true, hints: false });
-    expect(loadSettings(fakeStore(saved))).toEqual({ mode: "both", accidentals: true, hints: false });
+    const saved = JSON.stringify({ mode: "both", practice: "arpeggios", accidentals: true, hints: false });
+    expect(loadSettings(fakeStore(saved))).toEqual({ mode: "both", practice: "arpeggios", accidentals: true, hints: false });
   });
 
   it("fills in missing fields with defaults", () => {
-    expect(loadSettings(fakeStore(JSON.stringify({ hints: false })))).toEqual({ mode: "treble", accidentals: false, hints: false });
+    expect(loadSettings(fakeStore(JSON.stringify({ hints: false })))).toEqual({ mode: "treble", practice: "notes", accidentals: false, hints: false });
+  });
+
+  it("falls back to single notes for an unknown practice", () => {
+    expect(loadSettings(fakeStore(JSON.stringify({ practice: "chords" }))).practice).toBe("notes");
+    expect(loadSettings(fakeStore(JSON.stringify({ practice: 3 }))).practice).toBe("notes");
   });
 
   it("replaces an invalid field without discarding the valid ones", () => {
     const saved = JSON.stringify({ mode: "alto", accidentals: "yes", hints: false });
-    expect(loadSettings(fakeStore(saved))).toEqual({ mode: "treble", accidentals: false, hints: false });
+    expect(loadSettings(fakeStore(saved))).toEqual({ mode: "treble", practice: "notes", accidentals: false, hints: false });
   });
 
   it.each(["not json", "null", "42", '"treble"', "[]"])("falls back to defaults for saved value %s", (raw) => {
@@ -55,13 +60,13 @@ describe("loadSettings", () => {
 describe("saveSettings", () => {
   it("writes the settings under the app's key", () => {
     const store = fakeStore();
-    saveSettings({ mode: "bass", accidentals: true, hints: false }, store);
-    expect(store.setItem).toHaveBeenCalledWith(STORAGE_KEY, JSON.stringify({ mode: "bass", accidentals: true, hints: false }));
+    saveSettings({ mode: "bass", practice: "notes", accidentals: true, hints: false }, store);
+    expect(store.setItem).toHaveBeenCalledWith(STORAGE_KEY, JSON.stringify({ mode: "bass", practice: "notes", accidentals: true, hints: false }));
   });
 
   it("round-trips through load", () => {
     const store = fakeStore();
-    const settings = { mode: "both", accidentals: true, hints: false } as const;
+    const settings = { mode: "both", practice: "arpeggios", accidentals: true, hints: false } as const;
     saveSettings(settings, store);
     expect(loadSettings(store)).toEqual(settings);
   });

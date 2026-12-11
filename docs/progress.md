@@ -5,12 +5,13 @@
 - [x] M2 first real-piano tuning pass (high-note sensitivity, `?debug` readout)
 - [x] Hints: ghost note of what was played + piano keys (blue target, purple played)
 - [x] UI redesign: left rail, sticky score card, always-visible piano
-- [x] Feature-module refactor with tests (`npm test`, 203 tests)
+- [x] Feature-module refactor with tests (`npm test`, 252 tests)
 - [x] Combo counter: correct notes in a row (resets on a miss); the explosion grows until combo 10
 - [x] Settings (clefs, sharps/flats, hints) persist in localStorage; combo does not
 - [x] Tappable piano keys (sampled grand piano via `smplr`, synth fallback)
 - [x] Correct-note flourish: rising major arpeggio of the played note (`piano/synth.ts`), deployed
 - [x] M13 note memory, weighted dealing, stats panel, clear memory (built and tested, not yet deployed)
+- [x] M14 arpeggio cards: popular major/minor triads played note by note, saved sidebar setting (built and tested; not yet tried on the real piano or deployed)
 - [ ] M6 animation layer, M7 achievements, M8 ocarina module (see `docs/roadmap.md`)
 - [ ] Test mode (timing/score)
 - [ ] PWA install polish
@@ -22,6 +23,7 @@
 - `?preview` shows the miss hints without a mic; `?debug` shows live level/clarity.
 
 ## Decisions & deviations
+- Arpeggios show notes in a row, not stacked: a stacked chord played one note at a time would teach the wrong habit. Simultaneous chords wait on polyphony. See `docs/milestones/m14-arpeggio-cards.md`.
 - Mic is ignored for `FLOURISH_MUTE_MS` (= the advance delay) after a correct note so it cannot hear the flourish.
 - M13 keeps its own recent-outcomes store; M7's lifetime counters stay separate. Both consume the drill `onEvent` stream. See `docs/milestones/m13-note-memory.md`.
 - Web instead of Expo: Expo Go can't stream mic audio; a dev build needs Xcode.
@@ -30,7 +32,7 @@
 
 ## Next steps
 - Try M13 on the real piano, tune `WINDOW` / `MISS_BOOST` / `UNSEEN_WEIGHT` in `features/memory/history.ts`, then deploy.
-- Chord / arpeggio cards (M14): not started, needs a multi-target card and matcher.
+- Try M14 on the real piano: check the mic copes with the ring of the previous note between steps. Then more qualities (7ths, dim, sus) and, later, simultaneous chords once polyphony is feasible.
 - M6: spike Motion, measure bundle delta, decide (see `docs/milestones/m6-animation.md`).
 - M7: achievements on top of it.
 - M8 waits on the ocarina model and fingering chart from the user.

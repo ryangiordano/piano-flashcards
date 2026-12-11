@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { burstAtNote, cardName, isBlackKey, midiLabel, Particles, Stage, useDrill, type ParticleHandle } from "./features/drill";
+import { burstAtNote, cardName, chordTitle, isBlackKey, midiLabel, Particles, Stage, useDrill, type ParticleHandle } from "./features/drill";
 import { defaultInstrument } from "./features/instruments";
 import { MicStatus, useMicPitch } from "./features/listening";
 import { StatsPanel, useNoteMemory } from "./features/memory";
@@ -18,7 +18,7 @@ export default function App() {
     instrument,
     preview,
     onCorrect: (combo) => burstAtNote(particles.current, combo),
-    onEvent: (e) => memory.onEvent(e.type === "miss" ? { type: "miss", target: e.target } : e.type === "correct" ? { type: "correct", midi: e.midi } : e),
+    onEvent: (e) => memory.onEvent(e.type === "skip" ? e : { type: e.type, id: e.id }),
     weightOf: memory.weightOf,
   });
   const mic = useMicPitch(drill.onHeard, instrument.detector);
@@ -37,6 +37,8 @@ export default function App() {
         onToggleClef={drill.toggleClef}
         accidentals={drill.accidentals}
         onToggleAccidentals={drill.toggleAccidentals}
+        arpeggios={drill.practice === "arpeggios"}
+        onToggleArpeggios={drill.togglePractice}
         hints={drill.hints}
         onToggleHints={drill.toggleHints}
         onSkip={drill.skip}
@@ -50,7 +52,7 @@ export default function App() {
       </main>
 
       {statsOpen && (
-        <StatsPanel history={memory.history} range={instrument.range} label={midiLabel} isBlackKey={isBlackKey} onClear={memory.clear} onClose={() => setStatsOpen(false)} />
+        <StatsPanel history={memory.history} range={instrument.range} label={midiLabel} idLabel={(id) => chordTitle(id) ?? midiLabel(Number(id))} isBlackKey={isBlackKey} onClear={memory.clear} onClose={() => setStatsOpen(false)} />
       )}
 
       <Particles ref={particles} />

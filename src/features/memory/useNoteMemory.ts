@@ -3,15 +3,15 @@ import { recordOutcome, weightFor, type History } from "./history";
 import { loadHistory, saveHistory } from "./store";
 
 export type MemoryEvent =
-  | { type: "correct"; midi: number }
-  | { type: "miss"; target: number }
+  | { type: "correct"; id: string }
+  | { type: "miss"; id: string }
   | { type: "skip" };
 
 export function useNoteMemory() {
   const [history, setHistory] = useState<History>(loadHistory);
   const latest = useRef(history);
   /** The card currently being answered, once a wrong note has been played on it. */
-  const missedTarget = useRef<number | null>(null);
+  const missedTarget = useRef<string | null>(null);
 
   const commit = (next: History) => {
     latest.current = next;
@@ -21,17 +21,17 @@ export function useNoteMemory() {
 
   const onEvent = useCallback((event: MemoryEvent) => {
     if (event.type === "miss") {
-      missedTarget.current = event.target;
+      missedTarget.current = event.id;
     } else if (event.type === "skip") {
       missedTarget.current = null;
     } else {
-      const clean = missedTarget.current !== event.midi;
+      const clean = missedTarget.current !== event.id;
       missedTarget.current = null;
-      commit(recordOutcome(latest.current, event.midi, clean));
+      commit(recordOutcome(latest.current, event.id, clean));
     }
   }, []);
 
-  const weightOf = useCallback((midi: number) => weightFor(latest.current, midi), []);
+  const weightOf = useCallback((id: string) => weightFor(latest.current, id), []);
 
   const clear = useCallback(() => {
     missedTarget.current = null;

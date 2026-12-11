@@ -12,7 +12,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-function setup(options: { preview?: boolean; onCorrect?: () => void; onEvent?: (e: DrillEvent) => void; weightOf?: (midi: number) => number } = {}) {
+function setup(options: { preview?: boolean; onCorrect?: () => void; onEvent?: (e: DrillEvent) => void; weightOf?: (id: string) => number } = {}) {
   return renderHook(() => useDrill({ instrument: piano, ...options }));
 }
 
@@ -361,7 +361,7 @@ describe("events and weighting", () => {
     const hook = setup({ onEvent: (e) => events.push(e) });
     const target = hook.result.current.card.midi;
     hear(hook, target);
-    expect(events).toEqual([{ type: "correct", midi: target, combo: 1 }]);
+    expect(events).toEqual([{ type: "correct", id: String(target), combo: 1 }]);
   });
 
   it("emits a miss naming the target and the note played", () => {
@@ -370,7 +370,7 @@ describe("events and weighting", () => {
     const target = hook.result.current.card.midi;
     const wrong = wrongNoteFor(hook);
     hear(hook, wrong);
-    expect(events).toEqual([{ type: "miss", target, played: wrong }]);
+    expect(events).toEqual([{ type: "miss", id: String(target), played: wrong }]);
   });
 
   it("emits skip when a card is skipped or abandoned by a clef change", () => {
@@ -391,7 +391,7 @@ describe("events and weighting", () => {
 
   it("deals using the weights it is given", () => {
     const seq: number[] = [];
-    const hook = setup({ weightOf: (m) => (m === 72 ? 1e6 : 0.000001) });
+    const hook = setup({ weightOf: (id) => (id === "72" ? 1e6 : 0.000001) });
     for (let i = 0; i < 12; i++) {
       seq.push(hook.result.current.card.midi);
       act(() => hook.result.current.skip());
@@ -400,5 +400,153 @@ describe("events and weighting", () => {
       if (seq[i] === 72) expect(midi).not.toBe(72);
       else expect(midi).toBe(72);
     });
+  });
+});
+
+describe("arpeggio practice", () => {
+  const arpeggios = { mode: "treble", practice: "arpeggios", accidentals: false, hints: true };
+  beforeEach(() => localStorage.setItem(STORAGE_KEY, JSON.stringify(arpeggios)));
+
+  const midis = (hook: Hook) => hook.result.current.deal.cards.map((c) => c.midi);
+
+  it("opens on a chord and waits for its first note", () => {
+    const hook = setup();
+    expect(hook.result.current.practice).toBe("arpeggios");
+    expect(hook.result.current.deal.cards).toHaveLength(3);
+    expect(hook.result.current.step).toBe(0);
+    expect(hook.result.current.card.midi).toBe(midis(hook)[0]);
+  });
+
+  it("moves to the next note on a correct one, without celebrating", () => {
+    const onCorrect = vi.fn();
+    const events: DrillEvent[] = [];
+    const hook = setup({ onCorrect, onEvent: (e) => events.push(e) });
+    const notes = midis(hook);
+    hear(hook, notes[0]);
+    expect(hook.result.current.step).toBe(1);
+    expect(hook.result.current.card.midi).toBe(notes[1]);
+    expect(hook.result.current.flash).toBe("ok");
+    expect(hook.result.current.combo).toBe(0);
+    expect(hook.result.current.got).toBeNull();
+    expect(hook.result.current.popped).toBe(false);
+    expect(onCorrect).not.toHaveBeenCalled();
+    expect(events).toEqual([]);
+  });
+
+  it("celebrates once, names the chord and reports it by id after the last note", () => {
+    const onCorrect = vi.fn();
+    const events: DrillEvent[] = [];
+    const hook = setup({ onCorrect, onEvent: (e) => events.push(e) });
+    const { id, title } = hook.result.current.deal;
+    midis(hook).forEach((m) => hear(hook, m));
+    expect(onCorrect).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.combo).toBe(1);
+    expect(hook.result.current.got).toBe(title);
+    expect(hook.result.current.popped).toBe(true);
+    expect(events).toEqual([{ type: "correct", id, combo: 1 }]);
+  });
+
+  it("ignores further notes while the finished chord is celebrated, then deals a different chord", () => {
+    const hook = setup();
+    const first = hook.result.current.deal;
+    midis(hook).forEach((m) => hear(hook, m));
+    silence(hook);
+    hear(hook, midis(hook)[0]);
+    expect(hook.result.current.combo).toBe(1);
+    wait(ADVANCE_DELAY_MS);
+    expect(hook.result.current.deal.id).not.toBe(first.id);
+    expect(hook.result.current.step).toBe(0);
+    expect(hook.result.current.popped).toBe(false);
+  });
+
+  it("counts a wrong note mid-chord as a miss on that chord, keeping the position", () => {
+    const events: DrillEvent[] = [];
+    const hook = setup({ onEvent: (e) => events.push(e) });
+    const { id } = hook.result.current.deal;
+    const notes = midis(hook);
+    hear(hook, notes[0]);
+    hear(hook, notes[1] + 1);
+    expect(hook.result.current.step).toBe(1);
+    expect(hook.result.current.flash).toBe("bad");
+    expect(hook.result.current.hintShown).toBe(true);
+    expect(hook.result.current.ghost?.midi).toBe(notes[1] + 1);
+    expect(events).toEqual([{ type: "miss", id, played: notes[1] + 1 }]);
+  });
+
+  it("resets the combo on a mid-chord miss", () => {
+    const hook = setup();
+    const notes = midis(hook);
+    act(() => hook.result.current.celebrate());
+    hear(hook, notes[0] + 1);
+    expect(hook.result.current.combo).toBe(0);
+  });
+
+  it("clears the hint once the next note is played right", () => {
+    const hook = setup();
+    const notes = midis(hook);
+    hear(hook, notes[0] + 1);
+    expect(hook.result.current.hintShown).toBe(true);
+    silence(hook);
+    hear(hook, notes[0]);
+    expect(hook.result.current.hintShown).toBe(false);
+    expect(hook.result.current.ghost).toBeNull();
+  });
+
+  it("works with tapped keys, one per note", () => {
+    const events: DrillEvent[] = [];
+    const hook = setup({ onEvent: (e) => events.push(e) });
+    const notes = midis(hook);
+    act(() => hook.result.current.onKey(notes[0]));
+    act(() => hook.result.current.onKey(notes[1]));
+    expect(hook.result.current.step).toBe(2);
+    act(() => hook.result.current.onKey(notes[2]));
+    expect(events.map((e) => e.type)).toEqual(["correct"]);
+  });
+
+  it("plays the instrument's flourish once, on the chord's root and quality", () => {
+    const celebrate = vi.fn();
+    const hook = renderHook(() => useDrill({ instrument: { ...piano, celebrate } }));
+    const { cards, quality } = hook.result.current.deal;
+    cards.forEach((c) => act(() => hook.result.current.onKey(c.midi)));
+    expect(celebrate).toHaveBeenCalledTimes(1);
+    expect(celebrate).toHaveBeenCalledWith(cards[0].midi, quality);
+  });
+
+  it("starts the chord over when skipped, and says the card was abandoned", () => {
+    const events: DrillEvent[] = [];
+    const hook = setup({ onEvent: (e) => events.push(e) });
+    hear(hook, midis(hook)[0]);
+    act(() => hook.result.current.skip());
+    expect(hook.result.current.step).toBe(0);
+    expect(events.map((e) => e.type)).toEqual(["skip"]);
+  });
+
+  it("switches to single notes and back, saving the choice", () => {
+    const events: DrillEvent[] = [];
+    const hook = setup({ onEvent: (e) => events.push(e) });
+    hear(hook, midis(hook)[0]);
+    act(() => hook.result.current.togglePractice());
+    expect(hook.result.current.practice).toBe("notes");
+    expect(hook.result.current.deal.cards).toHaveLength(1);
+    expect(hook.result.current.step).toBe(0);
+    expect(loadSettings().practice).toBe("notes");
+    expect(events.map((e) => e.type)).toEqual(["skip"]);
+    act(() => hook.result.current.togglePractice());
+    expect(hook.result.current.deal.cards).toHaveLength(3);
+    expect(loadSettings().practice).toBe("arpeggios");
+  });
+
+  it("clears a showing hint when the practice changes", () => {
+    const hook = setup();
+    hear(hook, midis(hook)[0] + 1);
+    act(() => hook.result.current.togglePractice());
+    expect(hook.result.current.hintShown).toBe(false);
+    expect(hook.result.current.ghost).toBeNull();
+  });
+
+  it("asks for weights by chord id", () => {
+    const asked = new Set<string>();
+    setup({ weightOf: (id) => (asked.add(id), 1) });
+    expect([...asked].some((id) => id.startsWith("c:"))).toBe(true);
   });
 });

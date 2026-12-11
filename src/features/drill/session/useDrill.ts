@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import type { Instrument } from "../../instruments";
 import type { Heard } from "../../listening";
 import { loadSettings, saveSettings } from "../../settings";
-import { cardName, makeCard, nextCard, type Card, type ClefMode } from "../deck";
+import { makeCard, nextDeal, type Card, type ClefMode, type Deal, type Practice } from "../deck";
 import { createMatcher, type MatchEvent, type Matcher } from "../matching/matcher";
 
 export const ADVANCE_DELAY_MS = 1500;
@@ -17,8 +17,8 @@ export const FLOURISH_MUTE_MS = ADVANCE_DELAY_MS;
 export type Flash = "ok" | "bad" | null;
 
 export type DrillEvent =
-  | { type: "correct"; midi: number; combo: number }
-  | { type: "miss"; target: number; played: number }
+  | { type: "correct"; id: string; combo: number }
+  | { type: "miss"; id: string; played: number }
   | { type: "skip" };
 
 export interface DrillOptions {
@@ -29,8 +29,8 @@ export interface DrillOptions {
   onCorrect?: (combo: number) => void;
   /** Every answer outcome, and `skip` whenever a card is abandoned without being answered. */
   onEvent?: (event: DrillEvent) => void;
-  /** Relative chance of dealing each note; omit for an even deal. */
-  weightOf?: (midi: number) => number;
+  /** Relative chance of dealing each card (a MIDI number or a chord id); omit for an even deal. */
+  weightOf?: (id: string) => number;
 }
 
 export function useDrill({ instrument, preview = false, onCorrect, onEvent, weightOf }: DrillOptions) {
@@ -39,7 +39,10 @@ export function useDrill({ instrument, preview = false, onCorrect, onEvent, weig
   const [mode, setMode] = useState<ClefMode>(saved.mode);
   const [accidentals, setAccidentals] = useState(saved.accidentals);
   const [hints, setHints] = useState(saved.hints);
-  const [card, setCard] = useState<Card>(() => nextCard(saved.mode, saved.accidentals, undefined, range, Math.random, weightOf));
+  const [practice, setPractice] = useState<Practice>(saved.practice);
+  const [deal, setDeal] = useState<Deal>(() => nextDeal(saved.practice, saved.mode, saved.accidentals, undefined, range, Math.random, weightOf));
+  const [step, setStep] = useState(0);
+  const card = deal.cards[step];
   const [ghost, setGhost] = useState<Card | null>(() => (preview ? makeCard(62, "both") : null));
   const [hintShown, setHintShown] = useState(preview);
   const [flash, setFlash] = useState<Flash>(null);
@@ -47,9 +50,9 @@ export function useDrill({ instrument, preview = false, onCorrect, onEvent, weig
   const [popped, setPopped] = useState(false);
   const [combo, setCombo] = useState(0);
 
-  const live = useRef({ mode, accidentals, hints, card, range, onCorrect, onEvent, weightOf, combo, instrument });
+  const live = useRef({ mode, practice, accidentals, hints, deal, step, card, range, onCorrect, onEvent, weightOf, combo, instrument });
   useLayoutEffect(() => {
-    live.current = { mode, accidentals, hints, card, range, onCorrect, onEvent, weightOf, combo, instrument };
+    live.current = { mode, practice, accidentals, hints, deal, step, card, range, onCorrect, onEvent, weightOf, combo, instrument };
   });
 
   const [matcher] = useState<Matcher>(() => createMatcher());
@@ -57,7 +60,7 @@ export function useDrill({ instrument, preview = false, onCorrect, onEvent, weig
   const micMutedUntil = useRef(0);
   const timers = useRef({ advance: 0, flash: 0, got: 0, hint: 0 });
 
-  useEffect(() => saveSettings({ mode, accidentals, hints }), [mode, accidentals, hints]);
+  useEffect(() => saveSettings({ mode, practice, accidentals, hints }), [mode, practice, accidentals, hints]);
 
   useEffect(() => {
     const t = timers.current;
@@ -79,25 +82,36 @@ export function useDrill({ instrument, preview = false, onCorrect, onEvent, weig
   }, []);
 
   const advance = useCallback(() => {
-    const { mode, accidentals, card, range, weightOf } = live.current;
+    const { mode, practice, accidentals, deal, range, weightOf } = live.current;
     window.clearTimeout(timers.current.advance);
     window.clearTimeout(timers.current.hint);
     busy.current = false;
     setPopped(false);
-    setCard(nextCard(mode, accidentals, card.midi, range, Math.random, weightOf));
+    setDeal(nextDeal(practice, mode, accidentals, deal, range, Math.random, weightOf));
+    setStep(0);
     setHintShown(false);
     setGhost(null);
   }, []);
 
   const resolve = useCallback(
     (event: MatchEvent) => {
-      const { card, hints, mode } = live.current;
+      const { deal, step, hints, mode } = live.current;
       if (event.type === "correct") {
+        if (step < deal.cards.length - 1) {
+          const next = step + 1;
+          live.current.step = next;
+          live.current.card = deal.cards[next];
+          setStep(next);
+          setHintShown(false);
+          setGhost(null);
+          flashFor("ok");
+          return;
+        }
         micMutedUntil.current = performance.now() + FLOURISH_MUTE_MS;
-        live.current.instrument.celebrate?.(card.midi);
+        live.current.instrument.celebrate?.(deal.cards[0].midi, deal.quality);
         celebrate();
-        live.current.onEvent?.({ type: "correct", midi: card.midi, combo: live.current.combo });
-        setGot(cardName(card));
+        live.current.onEvent?.({ type: "correct", id: deal.id, combo: live.current.combo });
+        setGot(deal.title);
         window.clearTimeout(timers.current.got);
         timers.current.got = window.setTimeout(() => setGot(null), GOT_MS);
         flashFor("ok");
@@ -106,7 +120,7 @@ export function useDrill({ instrument, preview = false, onCorrect, onEvent, weig
         return;
       }
 
-      live.current.onEvent?.({ type: "miss", target: card.midi, played: event.midi });
+      live.current.onEvent?.({ type: "miss", id: deal.id, played: event.midi });
       live.current.combo = 0;
       setCombo(0);
       setGot(null);
@@ -145,14 +159,18 @@ export function useDrill({ instrument, preview = false, onCorrect, onEvent, weig
     advance();
   }, [advance]);
 
-  const reset = (nextMode: ClefMode, nextAccidentals: boolean) => {
+  const reset = (nextMode: ClefMode, nextAccidentals: boolean, nextPractice: Practice = practice) => {
     live.current.onEvent?.({ type: "skip" });
     window.clearTimeout(timers.current.advance);
     busy.current = false;
     setPopped(false);
     setMode(nextMode);
     setAccidentals(nextAccidentals);
-    setCard(nextCard(nextMode, nextAccidentals, undefined, range, Math.random, live.current.weightOf));
+    setPractice(nextPractice);
+    setDeal(nextDeal(nextPractice, nextMode, nextAccidentals, undefined, range, Math.random, live.current.weightOf));
+    setStep(0);
+    setHintShown(false);
+    setGhost(null);
   };
 
   const clefsOn = { treble: mode !== "bass", bass: mode !== "treble" };
@@ -165,10 +183,13 @@ export function useDrill({ instrument, preview = false, onCorrect, onEvent, weig
 
   return {
     mode,
+    practice,
     accidentals,
     hints,
     clefsOn,
     card,
+    deal,
+    step,
     ghost,
     hintShown,
     flash,
@@ -181,6 +202,7 @@ export function useDrill({ instrument, preview = false, onCorrect, onEvent, weig
     skip,
     toggleClef,
     toggleAccidentals: () => reset(mode, !accidentals),
+    togglePractice: () => reset(mode, accidentals, practice === "notes" ? "arpeggios" : "notes"),
     toggleHints: () => setHints((h) => !h),
   };
 }

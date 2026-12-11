@@ -11,7 +11,7 @@ Order is a suggestion; the milestones with plan files carry the detail.
 | M10 | Interval / ear training | idea | App plays an interval, player plays it back. Reuses `synth.ts` and the matcher. |
 | M11 | PWA install polish | idea | Home-screen icon, offline shell. Samples would need caching too. |
 | M13 | [Note memory & stats](milestones/m13-note-memory.md) | in progress | Weighted dealing toward weak notes, stats panel, clear memory. |
-| M14 | Chord / arpeggio cards | idea | A card holds several targets played one after another; the matcher steps through them. Memory keyed per chord. |
+| M14 | [Arpeggio cards](milestones/m14-arpeggio-cards.md) | in progress | Popular triads played one note after another; memory per chord. Simultaneous chords wait on polyphony. |
 | M12 | Interval-distance hint | idea | Draw the distance between played and target on the keyboard. |
 
 ## Cross-cutting rules
