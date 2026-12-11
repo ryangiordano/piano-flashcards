@@ -10,3 +10,7 @@
 @keyframes ghost-in { from { opacity: 0; transform: scale(.5); } to { opacity: .75; transform: scale(1); } }
 @keyframes ghost-out { from { opacity: .75; transform: scale(1); } to { opacity: 0; transform: scale(.85); } }
 @keyframes note-pop { to { opacity: 0; transform: scale(1.9); } }
+
+.step-ring { fill: none; stroke: #16a34a; stroke-width: 3; transform-box: fill-box; transform-origin: center; animation-name: step-ring; animation-timing-function: ease-out; animation-fill-mode: both; pointer-events: none; }
+@keyframes step-ring { from { opacity: .9; transform: scale(.6); } to { opacity: 0; transform: scale(2.6); } }
+@media (prefers-reduced-motion: reduce) { .step-ring { display: none; } }

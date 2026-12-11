@@ -22,6 +22,9 @@ const BASE_WIDTH = 270;
 const WIDTH_PER_NOTE = 90;
 const DONE_COLOR = "#16a34a";
 const UPCOMING_COLOR = "#9ca3af";
+/** How long the ring after a correct note in a chord expands and fades. */
+const RING_MS = 320;
+const RING_RADIUS = 12;
 const GHOST_COLOR = "#7c3aed";
 const GHOST_SHIFT = 44;
 
@@ -43,7 +46,9 @@ function stemNote(card: Card, color: string): StaveNote {
 
 export function Staff({ cards, step, ghostStep, ghost, grand, tint, popped, hintShown }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  const prev = useRef({ sig: "", popped: false, ghost: "", hints: false });
+  const prev = useRef({ sig: "", step: 0, popped: false, ghost: "", hints: false });
+  /** The latest correct note in a chord. Kept across redraws so the ring finishes even when the staff redraws mid-animation. */
+  const ring = useRef<{ x: number; y: number; at: number } | null>(null);
 
   useEffect(() => {
     const el = ref.current;
@@ -90,6 +95,23 @@ export function Staff({ cards, step, ghostStep, ghost, grand, tint, popped, hint
     pinOrigin(noteGroup, real);
     ctx.closeGroup();
 
+    if (prev.current.sig !== sig) ring.current = null;
+    else if (!popped && step > prev.current.step) {
+      const done = real[step - 1];
+      ring.current = { x: (done.getNoteHeadBeginX() + done.getNoteHeadEndX()) / 2, y: done.getYs()[0], at: performance.now() };
+    }
+    const age = ring.current ? performance.now() - ring.current.at : Infinity;
+    const svg = el.querySelector("svg");
+    if (ring.current && svg && age < RING_MS) {
+      const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      circle.setAttribute("class", "step-ring");
+      circle.setAttribute("cx", String(ring.current.x));
+      circle.setAttribute("cy", String(ring.current.y));
+      circle.setAttribute("r", String(RING_RADIUS));
+      circle.setAttribute("style", `animation-duration: ${RING_MS}ms; animation-delay: ${-age}ms`);
+      svg.appendChild(circle);
+    }
+
     const ghostSig = ghost ? ghost.key + (ghost.accidental ?? "") : "";
     const hintsOn = hintShown;
     if (ghost && (hintsOn || prev.current.hints)) {
@@ -107,7 +129,7 @@ export function Staff({ cards, step, ghostStep, ghost, grand, tint, popped, hint
       pinOrigin(group, [gNote]);
       ctx.closeGroup();
     }
-    prev.current = { sig, popped, ghost: ghostSig, hints: hintsOn };
+    prev.current = { sig, step, popped, ghost: ghostSig, hints: hintsOn };
   }, [cards, step, ghostStep, ghost, grand, tint, popped, hintShown]);
 
   return <div ref={ref} className={`staff ${grand ? "grand" : ""}`} />;
