@@ -6,6 +6,8 @@ import type { RawStep, Spot, Timeline } from "./types";
 const OSMD_TO_MIDI = 12;
 /** OSMD lays out in units of 10 pixels at zoom 1. */
 const UNIT_PX = 10;
+/** A five-line staff is four units tall in OSMD's layout. */
+const STAFF_UNITS = 4;
 
 export interface MeasureBox {
   measure: number;
@@ -70,7 +72,11 @@ export function readTimeline(osmd: OpenSheetMusicDisplay, container: HTMLElement
   return buildTimeline(raw, staves.length);
 }
 
-/** Where each written measure is drawn, all staves together, in pixels inside the score container. */
+/**
+ * Where each written measure is drawn, in pixels inside the score container: from the top line of its top staff
+ * to the bottom line of its bottom staff. Notes, ledger lines and slurs that stick out are left out on purpose, so
+ * every bar on a line gets the same height and a selection looks even however high or low the notes go.
+ */
 export function readMeasureBoxes(osmd: OpenSheetMusicDisplay, container: HTMLElement): MeasureBox[] {
   const svg = container.querySelector("svg");
   const offsetX = svg ? svg.getBoundingClientRect().left - container.getBoundingClientRect().left + container.scrollLeft : 0;
@@ -84,8 +90,8 @@ export function readMeasureBoxes(osmd: OpenSheetMusicDisplay, container: HTMLEle
       const ps = gm.PositionAndShape;
       x0 = Math.min(x0, ps.AbsolutePosition.x + ps.BorderLeft);
       x1 = Math.max(x1, ps.AbsolutePosition.x + ps.BorderRight);
-      y0 = Math.min(y0, ps.AbsolutePosition.y + ps.BorderTop);
-      y1 = Math.max(y1, ps.AbsolutePosition.y + ps.BorderBottom);
+      y0 = Math.min(y0, ps.AbsolutePosition.y);
+      y1 = Math.max(y1, ps.AbsolutePosition.y + STAFF_UNITS);
     }
     if (x0 === Infinity) return;
     boxes.push({ measure, x: offsetX + x0 * scale, y: offsetY + y0 * scale, width: (x1 - x0) * scale, height: (y1 - y0) * scale });

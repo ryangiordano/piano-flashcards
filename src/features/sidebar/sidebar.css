@@ -18,3 +18,9 @@
 .divider { height: 1px; background: #ece9e2; margin: 6px 4px; }
 .spacer { flex: 1; }
 @keyframes pulse { 50% { opacity: .3; } }
+.item.go { background: #2563eb; color: #fff; }
+.item.go:hover { background: #1d4ed8; }
+.item:disabled { opacity: .38; cursor: default; }
+.item:disabled:hover { background: transparent; }
+.item.go:disabled:hover { background: #2563eb; }
+.item .ico svg { display: block; margin: 0 auto; }

@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router";
+import * as Popover from "@radix-ui/react-popover";
+import { Gauge, Minus, Play, Pause, Plus, Repeat, SkipBack, Timer, Volume2, VolumeX, X } from "lucide-react";
+import { useParams } from "react-router";
 import { audioContext, Keyboard, playNote, preloadPiano, type KeyMark } from "../../instruments";
 import { getSheet, updateSheet, validSettings, type SheetMeta, type SheetSettings } from "../library/store";
 import { usePlayback, wholeScore, type Span } from "../playback";
 import { barRange, soundingAt, stepNear, type MeasureBox, type Spot, type Timeline } from "../timeline";
+import { RailButton, RailDivider } from "../../sidebar";
+import { Shell } from "../Shell";
 import { ScoreView } from "./ScoreView";
 import "./player.css";
 
@@ -46,19 +50,11 @@ export function PlayerPage() {
     };
   }, [id]);
 
+  if (sheet && !error) return <Player key={id} sheet={sheet} onError={setError} />;
   return (
-    <div className="sheet-page">
-      <header className="sheet-bar">
-        <Link className="back" to="/sheets">
-          ‹ Library
-        </Link>
-        <h1>{sheet?.meta.name ?? ""}</h1>
-        <Link className="back right" to="/">
-          Flashcards
-        </Link>
-      </header>
-      {error ? <div className="sheet-error">{error}</div> : sheet ? <Player key={id} sheet={sheet} onError={setError} /> : <div className="score-loading">Opening…</div>}
-    </div>
+    <Shell title="Sheet music">
+      {error ? <div className="sheet-error">{error}</div> : <div className="score-loading">Opening…</div>}
+    </Shell>
   );
 }
 
@@ -134,11 +130,17 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
     if (el && at && !pb.playing) placeSpot(el, at);
   }, [shownStep, spots, pb.playing]);
 
-  const loopLabel = (() => {
-    if (pending !== null) return `From bar ${barNumber(timeline, pending)} — long-press the last bar`;
-    if (settings.loop) return `Looping bars ${barNumber(timeline, settings.loop.from)}–${barNumber(timeline, settings.loop.to)}`;
-    return "Tap a note to jump · long-press two bars to loop";
-  })();
+  const clearLoop = () => {
+    setPending(null);
+    set({ loop: null });
+  };
+  const looping = settings.loop !== null || pending !== null;
+  const chipText =
+    pending !== null
+      ? `Bar ${barNumber(timeline, pending)} · hold another bar to finish`
+      : settings.loop
+        ? `Looping ${settings.loop.from === settings.loop.to ? "bar" : "bars"} ${barNumber(timeline, settings.loop.from)}${settings.loop.from === settings.loop.to ? "" : `–${barNumber(timeline, settings.loop.to)}`}`
+        : null;
 
   const rateIdx = RATES.indexOf(settings.rate);
   const stepRate = (dir: -1 | 1) => {
@@ -147,87 +149,99 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
   };
   const bpm = timeline ? Math.round(timeline.bpm * settings.rate) : null;
 
+  const pct = Math.round(settings.rate * 100);
+  const staffCount = timeline?.staffCount ?? 0;
+
+  const tools = (
+    <>
+      <RailButton primary icon={pb.playing ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />} label={pb.playing ? "Pause" : "Play"} onClick={pb.playing ? pb.pause : pb.play} disabled={!timeline} />
+      <RailButton icon={<SkipBack size={22} />} label="Restart" onClick={pb.rewind} disabled={!timeline} />
+      <RailButton
+        icon={<Repeat size={22} />}
+        label={settings.loop ? "Clear loop" : pending !== null ? "Cancel loop" : "Loop: hold a bar"}
+        active={looping}
+        onClick={clearLoop}
+        disabled={!looping}
+      />
+      <Popover.Root>
+        <Popover.Trigger asChild>
+          <RailButton icon={<Gauge size={22} />} label={`${pct}%${bpm !== null ? ` · ♩=${bpm}` : ""}`} />
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Content className="pop" side="right" align="center" sideOffset={12} collisionPadding={12}>
+            <div className="pop-read">
+              {pct}%{bpm !== null && <small>♩ = {bpm}</small>}
+            </div>
+            <div className="pop-row">
+              <button className="pop-btn" onClick={() => stepRate(-1)} aria-label="Slower">
+                <Minus size={20} />
+              </button>
+              <input className="pop-range" type="range" min={25} max={150} step={5} value={pct} onChange={(e) => set({ rate: Number(e.target.value) / 100 })} aria-label="Speed" />
+              <button className="pop-btn" onClick={() => stepRate(1)} aria-label="Faster">
+                <Plus size={20} />
+              </button>
+            </div>
+            <div className="pop-presets">
+              {[50, 75, 100].map((v) => (
+                <button key={v} className={`pop-chip ${pct === v ? "on" : ""}`} onClick={() => set({ rate: v / 100 })}>
+                  {v}%
+                </button>
+              ))}
+            </div>
+            <Popover.Arrow className="pop-arrow" />
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
+      <RailButton icon={<Timer size={22} />} label="Count-in" active={settings.countIn} aria-pressed={settings.countIn} onClick={() => set({ countIn: !settings.countIn })} />
+      {staffCount > 0 && <RailDivider />}
+      {Array.from({ length: staffCount }, (_, i) => {
+        const on = !settings.muted.includes(i);
+        return (
+          <RailButton
+            key={i}
+            icon={on ? <Volume2 size={22} /> : <VolumeX size={22} />}
+            label={staffName(i, staffCount)}
+            aria-pressed={on}
+            style={on ? { color: STAFF_COLORS[i % STAFF_COLORS.length] } : { opacity: 0.55 }}
+            onClick={() => set({ muted: on ? [...settings.muted, i] : settings.muted.filter((m) => m !== i) })}
+          />
+        );
+      })}
+    </>
+  );
+
   return (
     // Any tap on the player (a bar, a speed button) wakes the audio while the tap still counts as one on iPad,
     // so a restart that follows it can sound.
-    <div className="player" onPointerDownCapture={() => audioContext()}>
-      <ScoreView
-        data={sheet.data}
-        title={sheet.meta.name}
-        onLayout={onLayout}
-        onError={onError}
-        onHoldMeasure={onHoldMeasure}
-        onTapPoint={onTapPoint}
-        spot={shownStep !== null ? spots[shownStep] ?? null : null}
-        spotRef={spotEl}
-        boxes={boxes}
-        shaded={pending === null ? settings.loop : null}
-        pending={pending}
-      />
-
-      <div className="controls">
-        <div className="group">
-          <button className="ctl" onClick={pb.rewind} aria-label="Back to start" disabled={!timeline}>
-            ⏮
-          </button>
-          <button className="ctl play" onClick={pb.playing ? pb.pause : pb.play} disabled={!timeline} aria-label={pb.playing ? "Pause" : "Play"}>
-            {pb.playing ? "❚❚" : "▶"}
-          </button>
-        </div>
-
-        <div className="group loop">
-          <span className={`loop-label ${settings.loop || pending !== null ? "on" : ""}`}>{loopLabel}</span>
-          {(settings.loop || pending !== null) && (
-            <button
-              className="ctl small"
-              onClick={() => {
-                setPending(null);
-                set({ loop: null });
-              }}
-            >
-              Clear
+    <Shell title={sheet.meta.name} tools={tools} onPointerDownCapture={() => audioContext()}>
+      <div className="score-card">
+        <ScoreView
+          data={sheet.data}
+          title={sheet.meta.name}
+          onLayout={onLayout}
+          onError={onError}
+          onHoldMeasure={onHoldMeasure}
+          onTapPoint={onTapPoint}
+          spot={shownStep !== null ? spots[shownStep] ?? null : null}
+          spotRef={spotEl}
+          boxes={boxes}
+          shaded={pending === null ? settings.loop : null}
+          pending={pending}
+        />
+        {chipText ? (
+          <div className="score-chip loop">
+            <span>{chipText}</span>
+            <button onClick={clearLoop} aria-label="Clear loop">
+              <X size={16} />
             </button>
-          )}
-        </div>
-
-        <div className="group">
-          <button className="ctl small" onClick={() => stepRate(-1)} aria-label="Slower">
-            −
-          </button>
-          <span className="rate">
-            {Math.round(settings.rate * 100)}%{bpm !== null && <small>♩ = {bpm}</small>}
-          </span>
-          <button className="ctl small" onClick={() => stepRate(1)} aria-label="Faster">
-            +
-          </button>
-        </div>
-
-        <div className="group">
-          <button className={`ctl toggle ${settings.countIn ? "on" : ""}`} onClick={() => set({ countIn: !settings.countIn })} aria-pressed={settings.countIn}>
-            Count-in
-          </button>
-          {timeline &&
-            Array.from({ length: timeline.staffCount }, (_, i) => {
-              const on = !settings.muted.includes(i);
-              return (
-                <button
-                  key={i}
-                  className={`ctl toggle ${on ? "on" : ""}`}
-                  style={on ? { background: STAFF_COLORS[i % STAFF_COLORS.length] } : undefined}
-                  aria-pressed={on}
-                  onClick={() => set({ muted: on ? [...settings.muted, i] : settings.muted.filter((m) => m !== i) })}
-                >
-                  {on ? "🔊" : "🔇"} {staffName(i, timeline.staffCount)}
-                </button>
-              );
-            })}
-        </div>
+          </div>
+        ) : (
+          !pb.playing && <div className="score-chip hint">Tap a note to jump · hold two bars to loop</div>
+        )}
       </div>
 
-      <div className="sheet-keys">
-        <Keyboard marks={marks} onKey={(m) => playNote(m)} />
-      </div>
-    </div>
+      <Keyboard marks={marks} onKey={(m) => playNote(m)} />
+    </Shell>
   );
 }
 

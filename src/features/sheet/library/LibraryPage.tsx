@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Link, useNavigate } from "react-router";
+import { Plus, Trash2 } from "lucide-react";
+import { Shell } from "../Shell";
 import { addSheet, deleteSheet, listSheets, type SheetMeta } from "./store";
 import "./library.css";
 
@@ -52,18 +54,12 @@ export function LibraryPage() {
   };
 
   return (
-    <div className="sheet-page">
-      <header className="sheet-bar">
-        <Link className="back" to="/">
-          ‹ Flashcards
-        </Link>
-        <h1>Sheet music</h1>
-        <span />
-      </header>
-
-      <main className="library">
+    <Shell title="Sheet music">
+      <div className="library">
         <button className="add" onClick={() => input.current?.click()}>
-          <span className="plus">＋</span>
+          <span className="plus">
+            <Plus size={26} />
+          </span>
           <span>
             <strong>Add sheet music</strong>
             <small>MusicXML from MuseScore (.mxl or .musicxml). Saved on this device.</small>
@@ -85,12 +81,12 @@ export function LibraryPage() {
                 </small>
               </Link>
               <button className={`delete ${confirming === s.id ? "confirm" : ""}`} onClick={() => remove(s.id)} onBlur={() => setConfirming(null)}>
-                {confirming === s.id ? "Delete?" : "🗑"}
+                {confirming === s.id ? "Delete?" : <Trash2 size={20} />}
               </button>
             </li>
           ))}
         </ul>
-      </main>
-    </div>
+      </div>
+    </Shell>
   );
 }

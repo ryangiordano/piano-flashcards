@@ -16,6 +16,9 @@ iPad audio notes: Play unlocks audio inside the tap (silent buffer + `navigator.
 - **Player UI** (`features/sheet/player/`): OSMD render with our own highlight bar (OSMD cursor hidden), auto-scroll, tap a bar then another to loop (shaded), Clear, speed −/+ (25–150%, shows ♩ =), count-in toggle, per-staff sound toggle ("Right hand" / "Left hand" on 2-staff scores; muted staves are still lit so you can play them yourself), 88-key keyboard lighting sounding notes by staff colour; tapping keys plays them.
 - **Shared synth** (`instruments/piano/synth.ts`): `playNote` now takes `at` (absolute audio time) and `duration`; added `audioContext()`, `stopAll()`, `playClick()`; re-exported from `features/instruments`.
 
+### Layout (v0.2)
+The sheet pages use the flashcards' left rail (`features/sidebar/Rail.tsx`, wrapped by `features/sheet/Shell.tsx`) instead of a top header and a control bar: Flashcards / Library links, then the player's tools (Play, Restart, Loop, Speed popover, Count-in, per-hand sound). Score sits in a white rounded card like the flashcards stage; loop status is a chip on the score. Icons are `lucide-react`; the speed popover is `@radix-ui/react-popover` with the app's own CSS. Loop shading is anchored to the staff lines (`readMeasureBoxes`), so every bar has the same height regardless of the notes. The flashcards' own `Sidebar` is untouched (still emoji glyphs); migrating it onto `Rail` + lucide is an easy follow-up.
+
 ## Next steps (in order)
 1. Try longer real scores (repeats, voltas, multi-page). Check, and fix if wrong:
    - **Highlight position**: spots come from the OSMD cursor element's bounding rect relative to the scroll container. Confirm they line up after scrolling and after rotating the iPad (re-layout on width change).
