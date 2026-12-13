@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { ACCEPT, addSheet, deleteSheet, listSheets, type SheetMeta } from "./store";
+import { addSheet, deleteSheet, listSheets, type SheetMeta } from "./store";
 import "./library.css";
 
 function sizeLabel(bytes: number): string {
@@ -69,7 +69,7 @@ export function LibraryPage() {
             <small>MusicXML from MuseScore (.mxl or .musicxml). Saved on this device.</small>
           </span>
         </button>
-        <input ref={input} type="file" accept={ACCEPT} hidden onChange={onFile} />
+        <input ref={input} type="file" hidden onChange={onFile} />
         {error && <div className="sheet-error inline">{error}</div>}
 
         {sheets && sheets.length === 0 && !error && <p className="empty">Nothing here yet. In MuseScore, export a score as MusicXML and add it here.</p>}

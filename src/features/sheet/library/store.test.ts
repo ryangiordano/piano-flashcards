@@ -38,6 +38,10 @@ describe("sheet library", () => {
     expect(await listSheets()).toEqual([]);
   });
 
+  it("refuses files that aren't MusicXML", async () => {
+    await expect(addSheet(file("song.pdf"))).rejects.toThrow(/MusicXML/);
+  });
+
   it("refuses files over the size limit", async () => {
     const big = Object.assign(new Blob([new Uint8Array(MAX_BYTES + 1)]), { name: "big.mxl" });
     await expect(addSheet(big)).rejects.toThrow(/limit/);

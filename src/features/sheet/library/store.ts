@@ -1,7 +1,10 @@
 /** Saved sheet music lives in IndexedDB: scores can be megabytes, too big for localStorage. */
 
 export const MAX_BYTES = 10 * 1024 * 1024;
-export const ACCEPT = ".mxl,.musicxml,.xml";
+/** Score file extensions we read. Not used as the picker's `accept`: iPad Safari doesn't know `.mxl` and greys those files out. */
+export const SCORE_EXTENSIONS = [".mxl", ".musicxml", ".xml"];
+
+export const isScoreFile = (name: string) => SCORE_EXTENSIONS.some((ext) => name.toLowerCase().endsWith(ext));
 
 export interface SheetSettings {
   /** Playback speed, 0.25-1.5 of the written tempo. */
@@ -102,6 +105,7 @@ export async function listSheets(): Promise<SheetMeta[]> {
 }
 
 export async function addSheet(file: Blob & { name: string }, now = Date.now()): Promise<SheetMeta> {
+  if (!isScoreFile(file.name)) throw new Error(`"${file.name}" isn't a MusicXML file. Export it from MuseScore as .mxl or .musicxml.`);
   if (file.size > MAX_BYTES) throw new Error(`That file is ${(file.size / 1024 / 1024).toFixed(1)} MB; the limit is ${MAX_BYTES / 1024 / 1024} MB.`);
   const data = await file.arrayBuffer();
   const meta: SheetMeta = {
