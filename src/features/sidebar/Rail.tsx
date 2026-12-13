@@ -24,14 +24,19 @@ interface ItemProps {
   active?: boolean;
   /** The one main action on a page, in the accent colour. */
   primary?: boolean;
+  /** A small extra drawn over the item, such as a live dot. */
+  badge?: ReactNode;
+  /** Extra class on the icon slot, for icons that aren't a plain 22px glyph (the clef drawings). */
+  iconClassName?: string;
 }
 
 /** `ref` and any other button props (a popover trigger needs them) pass straight through. */
-export function RailButton({ icon, label, active, primary, className = "", ...rest }: ItemProps & Omit<ComponentProps<"button">, "children">) {
+export function RailButton({ icon, label, active, primary, badge, iconClassName = "", className = "", ...rest }: ItemProps & Omit<ComponentProps<"button">, "children">) {
   return (
     <button className={`item ${active ? "active" : ""} ${primary ? "go" : ""} ${className}`} aria-label={label} {...rest}>
-      <span className="ico">{icon}</span>
+      <span className={`ico ${iconClassName}`}>{icon}</span>
       <span className="lbl">{label}</span>
+      {badge}
     </button>
   );
 }

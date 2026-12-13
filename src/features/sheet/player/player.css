@@ -1,8 +1,4 @@
 .score-card { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; background: #fff; border-radius: 22px; box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.05); overflow: hidden; }
-.score-chip { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 4px; max-width: calc(100% - 24px); padding: 7px 8px 7px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; white-space: nowrap; pointer-events: none; }
-.score-chip.loop { background: #fef9c3; color: #854d0e; box-shadow: inset 0 0 0 1px rgba(202, 138, 4, .45); pointer-events: auto; }
-.score-chip.loop button { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: rgba(133, 77, 14, .12); color: inherit; }
-.score-chip.hint { padding: 7px 14px; background: rgba(17, 17, 17, .06); color: #6b6860; font-weight: 500; }
 .score-scroll { position: relative; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; flex: 1; min-height: 0; overflow: auto; background: #fff; -webkit-overflow-scrolling: touch; }
 .score-host { width: 100%; }
 .score-host svg { display: block; }

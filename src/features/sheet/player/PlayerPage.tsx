@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
-import { Gauge, Minus, Play, Pause, Plus, Repeat, SkipBack, Timer, Volume2, VolumeX, X } from "lucide-react";
+import { Gauge, Minus, Play, Pause, Plus, Repeat, SkipBack, Timer, Volume2, VolumeX } from "lucide-react";
 import { useParams } from "react-router";
 import { audioContext, Keyboard, playNote, preloadPiano, type KeyMark } from "../../instruments";
 import { getSheet, updateSheet, validSettings, type SheetMeta, type SheetSettings } from "../library/store";
@@ -135,12 +135,6 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
     set({ loop: null });
   };
   const looping = settings.loop !== null || pending !== null;
-  const chipText =
-    pending !== null
-      ? `Bar ${barNumber(timeline, pending)} · hold another bar to finish`
-      : settings.loop
-        ? `Looping ${settings.loop.from === settings.loop.to ? "bar" : "bars"} ${barNumber(timeline, settings.loop.from)}${settings.loop.from === settings.loop.to ? "" : `–${barNumber(timeline, settings.loop.to)}`}`
-        : null;
 
   const rateIdx = RATES.indexOf(settings.rate);
   const stepRate = (dir: -1 | 1) => {
@@ -228,16 +222,6 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
           shaded={pending === null ? settings.loop : null}
           pending={pending}
         />
-        {chipText ? (
-          <div className="score-chip loop">
-            <span>{chipText}</span>
-            <button onClick={clearLoop} aria-label="Clear loop">
-              <X size={16} />
-            </button>
-          </div>
-        ) : (
-          !pb.playing && <div className="score-chip hint">Tap a note to jump · hold two bars to loop</div>
-        )}
       </div>
 
       <Keyboard marks={marks} onKey={(m) => playNote(m)} />
@@ -254,8 +238,4 @@ function glide(a: Spot, b: Spot | undefined, frac: number): Spot {
 function placeSpot(el: HTMLDivElement, s: Spot) {
   el.style.transform = `translate3d(${s.x - 9}px, ${s.y}px, 0)`;
   el.style.height = `${s.height}px`;
-}
-
-function barNumber(t: Timeline | null, measure: number): number {
-  return t?.bars.find((b) => b.measure === measure)?.number ?? measure + 1;
 }

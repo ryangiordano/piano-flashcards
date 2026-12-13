@@ -1,7 +1,6 @@
-import { useState } from "react";
-import { Link } from "react-router";
+import { BarChart3, Lightbulb, Library, Mic, Music2, SkipForward } from "lucide-react";
 import { ClefIcon } from "./ClefIcon";
-import "./sidebar.css";
+import { Rail, RailButton, RailDivider, RailLink, RailSpacer } from "./Rail";
 
 interface Props {
   title: string;
@@ -25,64 +24,44 @@ const CLEFS = [
 ] as const;
 
 export function Sidebar(p: Props) {
-  const [open, setOpen] = useState(false);
   return (
-    <nav className={`rail ${open ? "open" : ""}`}>
-      <button className="item" onClick={() => setOpen(!open)} aria-label="Toggle menu">
-        <span className="ico">{open ? "‹" : "☰"}</span>
-        <span className="lbl title">{p.title}</span>
-      </button>
+    <Rail title={p.title}>
+      <RailButton
+        className={`mic ${p.listening ? "live" : ""}`}
+        icon={<Mic size={22} />}
+        label={p.listening ? "Mic on · tap to stop" : "Enable microphone"}
+        onClick={p.onToggleMic}
+        badge={p.listening && <span className="dot" />}
+      />
 
-      <button className={`item mic ${p.listening ? "live" : ""}`} onClick={p.onToggleMic}>
-        <span className="ico">🎤</span>
-        <span className="lbl">{p.listening ? "Mic on · tap to stop" : "Enable microphone"}</span>
-        {p.listening && <span className="dot" />}
-      </button>
-
-      <div className="divider" />
+      <RailDivider />
 
       {CLEFS.map(({ clef, label }) => (
-        <button key={clef} className={`item clefitem ${p.clefsOn[clef] ? "active" : ""}`} onClick={() => p.onToggleClef(clef)} aria-pressed={p.clefsOn[clef]}>
-          <span className="ico clef">
-            <ClefIcon kind={clef} size={40} color={p.clefsOn[clef] ? "#fff" : "#111"} />
-          </span>
-          <span className="lbl">{label}</span>
-        </button>
+        <RailButton
+          key={clef}
+          icon={<ClefIcon kind={clef} size={30} color={p.clefsOn[clef] ? "#fff" : "#111"} />}
+          iconClassName="clef"
+          label={label}
+          active={p.clefsOn[clef]}
+          aria-pressed={p.clefsOn[clef]}
+          onClick={() => p.onToggleClef(clef)}
+        />
       ))}
 
-      <div className="divider" />
+      <RailDivider />
 
-      <button className={`item ${p.accidentals ? "active" : ""}`} onClick={p.onToggleAccidentals} aria-pressed={p.accidentals}>
-        <span className="ico">♯♭</span>
-        <span className="lbl">Sharps &amp; flats</span>
-      </button>
-      <button className={`item ${p.arpeggios ? "active" : ""}`} onClick={p.onToggleArpeggios} aria-pressed={p.arpeggios}>
-        <span className="ico">🎼</span>
-        <span className="lbl">Arpeggios</span>
-      </button>
-      <button className={`item ${p.hints ? "active" : ""}`} onClick={p.onToggleHints} aria-pressed={p.hints}>
-        <span className="ico">💡</span>
-        <span className="lbl">Hints</span>
-      </button>
+      <RailButton icon={<span className="glyph">♯♭</span>} label="Sharps & flats" active={p.accidentals} aria-pressed={p.accidentals} onClick={p.onToggleAccidentals} />
+      <RailButton icon={<Music2 size={22} />} label="Arpeggios" active={p.arpeggios} aria-pressed={p.arpeggios} onClick={p.onToggleArpeggios} />
+      <RailButton icon={<Lightbulb size={22} />} label="Hints" active={p.hints} aria-pressed={p.hints} onClick={p.onToggleHints} />
+      <RailButton icon={<BarChart3 size={22} />} label="Stats" onClick={p.onOpenStats} />
 
-      <button className="item" onClick={p.onOpenStats}>
-        <span className="ico">📊</span>
-        <span className="lbl">Stats</span>
-      </button>
+      <RailDivider />
 
-      <div className="divider" />
+      <RailLink to="/sheets" icon={<Library size={22} />} label="Sheet music" />
 
-      <Link className="item" to="/sheets">
-        <span className="ico">🎹</span>
-        <span className="lbl">Sheet music</span>
-      </Link>
+      <RailSpacer />
 
-      <div className="spacer" />
-
-      <button className="item" onClick={p.onSkip}>
-        <span className="ico">⏭︎</span>
-        <span className="lbl">Skip note</span>
-      </button>
-    </nav>
+      <RailButton icon={<SkipForward size={22} />} label="Skip note" onClick={p.onSkip} />
+    </Rail>
   );
 }

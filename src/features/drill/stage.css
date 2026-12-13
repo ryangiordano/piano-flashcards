@@ -2,3 +2,4 @@
 .stage.ok { background: #dcfce7; }
 .stage.bad { background: #fee2e2; }
 .toast { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); font-size: 30px; font-weight: 700; color: #15803d; }
+.stage-area { position: relative; flex: 1; min-height: 0; display: flex; }

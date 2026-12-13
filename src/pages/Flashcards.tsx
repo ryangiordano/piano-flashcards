@@ -46,7 +46,10 @@ export function Flashcards() {
       />
 
       <main>
-        <Stage drill={drill} onClick={preview ? drill.celebrate : undefined} />
+        <div className="stage-area">
+          <Stage drill={drill} onClick={preview ? drill.celebrate : undefined} />
+          <ScoreCard combo={drill.combo} heard={mic.heardMidi === null ? null : midiLabel(mic.heardMidi)} />
+            </div>
         <instrument.Hint marks={marks} visible={drill.hintShown} onPlay={drill.onKey} />
         <MicStatus error={mic.error} debug={mic.debug} />
       </main>
@@ -56,7 +59,6 @@ export function Flashcards() {
       )}
 
       <Particles ref={particles} />
-      <ScoreCard combo={drill.combo} heard={mic.heardMidi === null ? null : midiLabel(mic.heardMidi)} />
     </div>
   );
 }
