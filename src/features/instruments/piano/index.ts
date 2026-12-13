@@ -17,3 +17,6 @@ export const piano: Instrument = {
   Hint: PianoHint,
   celebrate: playFlourish,
 };
+
+export { Keyboard, type KeyMark } from "./Keyboard";
+export { audioContext, playClick, playNote, preloadPiano, stopAll } from "./synth";

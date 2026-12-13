@@ -12,6 +12,7 @@ Order is a suggestion; the milestones with plan files carry the detail.
 | M11 | PWA install polish | idea | Home-screen icon, offline shell. Samples would need caching too. |
 | M13 | [Note memory & stats](milestones/m13-note-memory.md) | in progress | Weighted dealing toward weak notes, stats panel, clear memory. |
 | M14 | [Arpeggio cards](milestones/m14-arpeggio-cards.md) | in progress | Popular triads played one note after another; memory per chord. Simultaneous chords wait on polyphony. |
+| M15 | [Sheet music player](milestones/m15-sheet-player.md) | in progress | Upload MusicXML, play with highlights, loop bars, speed. Branch `sheet-player`. |
 | M12 | Interval-distance hint | idea | Draw the distance between played and target on the keyboard. |
 
 ## Cross-cutting rules

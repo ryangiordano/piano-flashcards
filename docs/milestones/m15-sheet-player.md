@@ -1,0 +1,28 @@
+# M15 — Sheet music player (v0)
+
+Goal: replace MuseScore's mouse-first UI for practice. Upload a MusicXML score, watch it play with the notes highlighted on the score and the keyboard, and loop a passage at a chosen speed until you can match it. **No mic or correctness checking** — that is a separate problem.
+
+## Status (branch `sheet-player`)
+
+Built, type-checks, unit tests pass (`npm test`). **Not yet run in a browser or on the iPad.** Not merged or deployed.
+
+### Done
+- **Router** (`react-router` v8, `src/router.tsx`): `#/` flashcards (old `App.tsx` moved to `src/pages/Flashcards.tsx`), `#/sheets` library, `#/sheets/:id` player (lazy-loaded so OSMD doesn't bloat the flashcards bundle). Hash routes because GitHub Pages has no rewrite to index.html. Sidebar has a "Sheet music" link.
+- **Library** (`features/sheet/library/`): upload `.mxl` / `.musicxml` / `.xml`, saved in IndexedDB (`store.ts`, 10 MB cap, files and metadata in separate object stores), listed most-recently-opened first, two-tap delete. Per-score settings (speed, loop, muted staves, count-in) are saved and validated per field. Tested with `fake-indexeddb`.
+- **Timeline** (`features/sheet/timeline/`): `read.ts` walks OSMD's cursor in playing order (repeats unrolled) and records notes (ties merged, grace notes and rests skipped), staff, tempo and the cursor's on-screen position per step; `timeline.ts` (pure, tested) turns that into seconds, bars, notes sounding at each step, and loop bar ranges. Also reads measure bounding boxes for tap hit-testing.
+- **Playback** (`features/sheet/playback/`): `schedule.ts` (pure, tested) books steps ahead on the AudioContext clock, wraps loops keeping full bar length, count-in clicks. `usePlayback.ts` runs it (25 ms scheduler, 200 ms lookahead) and drives the highlight from `requestAnimationFrame` on the same clock. Restarts on loop/speed change, stops on pause/leave, screen wake lock while playing.
+- **Player UI** (`features/sheet/player/`): OSMD render with our own highlight bar (OSMD cursor hidden), auto-scroll, tap a bar then another to loop (shaded), Clear, speed −/+ (25–150%, shows ♩ =), count-in toggle, per-staff sound toggle ("Right hand" / "Left hand" on 2-staff scores; muted staves are still lit so you can play them yourself), 88-key keyboard lighting sounding notes by staff colour; tapping keys plays them.
+- **Shared synth** (`instruments/piano/synth.ts`): `playNote` now takes `at` (absolute audio time) and `duration`; added `audioContext()`, `stopAll()`, `playClick()`; re-exported from `features/instruments`.
+
+## Next steps (in order)
+1. `npm run dev`, open `#/sheets`, upload a real MuseScore export. Check, and fix if wrong:
+   - **MIDI mapping**: `read.ts` assumes `note.halfTone + 12` = MIDI. Confirm middle C lights key 60.
+   - **Highlight position**: spots come from the OSMD cursor element's bounding rect relative to the scroll container. Confirm they line up after scrolling and after rotating the iPad (re-layout on width change).
+   - **Measure tap boxes**: `readMeasureBoxes` assumes 10 px per OSMD unit × zoom plus the SVG's offset. Confirm taps land on the right bar on multi-system pages.
+   - Repeats / voltas: loops pick the first pass of the tapped bars.
+2. Clean up lint warnings (`npm run lint`): refs read during render in `usePlayback.ts` / `ScoreView.tsx` (move the `live`/`callbacks` ref writes into an effect or `useLayoutEffect`), `exhaustive-deps` on the restart effect in `usePlayback.ts`, and move `staffName` / `spanFor` out of `PlayerPage.tsx` into a non-component file (add a small test).
+3. iPad Safari: audio unlocks on the Play tap; check samples load before first play (synth fallback otherwise); check wake lock.
+4. Update `docs/progress.md` and `docs/roadmap.md`, then PR → CI → merge to `main` (CI deploys Pages).
+
+## Ideas after v0
+Upcoming-notes preview on the keyboard, drag-to-select bars, per-loop practice counter, zoom control, rename pieces, follow tempo changes in the count-in.

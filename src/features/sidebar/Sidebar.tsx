@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { ClefIcon } from "./ClefIcon";
 import "./sidebar.css";
 
@@ -68,6 +69,13 @@ export function Sidebar(p: Props) {
         <span className="ico">📊</span>
         <span className="lbl">Stats</span>
       </button>
+
+      <div className="divider" />
+
+      <Link className="item" to="/sheets">
+        <span className="ico">🎹</span>
+        <span className="lbl">Sheet music</span>
+      </Link>
 
       <div className="spacer" />
 

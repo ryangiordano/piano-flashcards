@@ -1,6 +1,6 @@
 .rail { flex: none; width: 68px; display: flex; flex-direction: column; gap: 6px; padding: 12px 10px calc(12px + env(safe-area-inset-bottom)); background: #fff; border-right: 1px solid #e6e4de; transition: width .18s ease; overflow: hidden; }
 .rail.open { width: 220px; }
-.item { position: relative; display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; text-align: left; white-space: nowrap; font-size: 16px; }
+.item { position: relative; text-decoration: none; color: inherit; display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; text-align: left; white-space: nowrap; font-size: 16px; }
 .item:hover { background: #f1f0ec; }
 .item .ico { flex: none; width: 26px; text-align: center; font-size: 21px; }
 .item .lbl { opacity: 0; transition: opacity .12s; }

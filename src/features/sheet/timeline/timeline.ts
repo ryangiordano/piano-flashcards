@@ -1,0 +1,77 @@
+import type { Bar, RawStep, Timeline, TimedNote } from "./types";
+
+const EPS = 1e-6;
+
+/**
+ * Works out seconds for every step and groups steps into bars.
+ * Tempo changes are honoured: each gap is timed at the tempo in force where it starts.
+ */
+export function buildTimeline(raw: RawStep[], staffCount: number): Timeline {
+  const steps: Timeline["steps"] = [];
+  const bars: Bar[] = [];
+  let at = 0;
+
+  raw.forEach((r, i) => {
+    if (i > 0) {
+      const prev = raw[i - 1];
+      at += Math.max(0, r.quarter - prev.quarter) * secondsPerQuarter(prev.bpm);
+    }
+    const spq = secondsPerQuarter(r.bpm);
+    const measureStart = r.quarter - r.inMeasure;
+    const last = bars[bars.length - 1];
+    const newBar = !last || last.measure !== r.measure || measureStart > barQuarter(raw, last) + EPS;
+    if (newBar) {
+      bars.push({
+        measure: r.measure,
+        number: r.measureNumber,
+        start: at - r.inMeasure * spq,
+        end: at + (r.measureQuarters - r.inMeasure) * spq,
+        firstStep: i,
+        lastStep: i,
+      });
+    } else {
+      last.lastStep = i;
+    }
+    const notes: TimedNote[] = r.notes.map((n) => ({ midi: n.midi, duration: n.quarters * spq, staff: n.staff }));
+    steps.push({ at, notes, bar: bars.length - 1, spot: r.spot });
+  });
+
+  // A bar ends where the next one starts, so a tempo change inside a bar cannot leave a gap or overlap.
+  for (let b = 0; b < bars.length - 1; b++) bars[b].end = bars[b + 1].start;
+
+  const duration = bars.length ? bars[bars.length - 1].end : 0;
+  return { steps, bars, duration, bpm: raw[0]?.bpm ?? 100, staffCount };
+}
+
+function barQuarter(raw: RawStep[], bar: Bar): number {
+  const first = raw[bar.firstStep];
+  return first.quarter - first.inMeasure;
+}
+
+export const secondsPerQuarter = (bpm: number) => 60 / (bpm > 0 ? bpm : 100);
+
+/** Notes sounding at the moment `steps[i]` starts: its own, plus longer ones from earlier steps still held. */
+export function soundingAt(timeline: Timeline, i: number): TimedNote[] {
+  const step = timeline.steps[i];
+  if (!step) return [];
+  const out = [...step.notes];
+  for (let j = i - 1; j >= 0; j--) {
+    const prev = timeline.steps[j];
+    // Steps more than a bar back almost never hold over; stop scanning once the earliest note there has long ended.
+    if (step.at - prev.at > 16) break;
+    for (const n of prev.notes) if (prev.at + n.duration > step.at + EPS) out.push(n);
+  }
+  return out;
+}
+
+/** The first pass of the bars that play written measures `a` to `b` (either order), or null if none. */
+export function barRange(timeline: Timeline, a: number, b: number): { from: number; to: number } | null {
+  const lo = Math.min(a, b);
+  const hi = Math.max(a, b);
+  const from = timeline.bars.findIndex((bar) => bar.measure === lo);
+  if (from < 0) return null;
+  let to = from;
+  // Only forward through the written measures: a repeat that jumps back ends the range.
+  while (to + 1 < timeline.bars.length && timeline.bars[to + 1].measure > timeline.bars[to].measure && timeline.bars[to + 1].measure <= hi) to++;
+  return { from, to };
+}

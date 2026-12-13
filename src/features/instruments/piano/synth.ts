@@ -18,7 +18,11 @@ let ctx: AudioContext | null = null;
 let sampled: SplendidGrandPiano | null = null;
 let loading = false;
 
-function context(): AudioContext | null {
+/** Stops for synth-fallback notes still sounding, so `stopAll` can silence them. */
+const voices = new Set<() => void>();
+
+/** The shared audio context, created and resumed on first use. Its clock is what scheduled playback runs on. */
+export function audioContext(): AudioContext | null {
   if (!ctx) {
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return null;
@@ -31,7 +35,7 @@ function context(): AudioContext | null {
 /** Fetches real piano samples in the background; until they arrive, or if they cannot load, notes use the synth below. */
 export function preloadPiano(): void {
   if (loading) return;
-  const ac = context();
+  const ac = audioContext();
   if (!ac) return;
   loading = true;
   new SplendidGrandPiano(ac, { notesToLoad: { velocityRange: [60, 100], fallback: "nearest" } }).load.then(
@@ -49,18 +53,22 @@ export interface PlayOptions {
   delay?: number;
   /** MIDI velocity, 1-127. */
   velocity?: number;
+  /** Seconds the key is held. Omit to let the note ring out. */
+  duration?: number;
+  /** Absolute time on the audio clock; overrides `delay`. */
+  at?: number;
 }
 
-export function playNote(midi: number, { delay = 0, velocity = 80 }: PlayOptions = {}): void {
-  const ac = context();
+export function playNote(midi: number, { delay = 0, velocity = 80, duration, at }: PlayOptions = {}): void {
+  const ac = audioContext();
   if (!ac) return;
-  const now = ac.currentTime + delay;
+  const now = at ?? ac.currentTime + delay;
   if (sampled) {
-    sampled.start({ note: midi, velocity, time: now });
+    sampled.start({ note: midi, velocity, time: now, duration: duration ?? null });
     return;
   }
   preloadPiano();
-  const end = now + decaySeconds(midi);
+  const end = now + (duration === undefined ? decaySeconds(midi) : Math.min(decaySeconds(midi), duration + 0.15));
 
   const out = ac.createGain();
   out.gain.setValueAtTime(0.0001, now);
@@ -73,6 +81,7 @@ export function playNote(midi: number, { delay = 0, velocity = 80 }: PlayOptions
   tone.connect(out).connect(ac.destination);
 
   const hz = noteHz(midi);
+  const oscs: OscillatorNode[] = [];
   for (const [mult, level] of PARTIALS) {
     if (hz * mult > 12000) continue;
     const osc = ac.createOscillator();
@@ -83,7 +92,41 @@ export function playNote(midi: number, { delay = 0, velocity = 80 }: PlayOptions
     osc.connect(g).connect(tone);
     osc.start(now);
     osc.stop(end + 0.05);
+    oscs.push(osc);
   }
+  const stop = () => {
+    for (const osc of oscs) {
+      try {
+        osc.stop();
+      } catch {
+        // Already stopped.
+      }
+    }
+    voices.delete(stop);
+  };
+  voices.add(stop);
+  oscs[0]?.addEventListener("ended", () => voices.delete(stop));
+}
+
+/** Silences every note that is playing or scheduled. */
+export function stopAll(): void {
+  sampled?.stop();
+  for (const stop of [...voices]) stop();
+}
+
+/** A short metronome tick at `at` on the audio clock; `accent` for the first beat of a bar. */
+export function playClick(at: number, accent = false): void {
+  const ac = audioContext();
+  if (!ac) return;
+  const osc = ac.createOscillator();
+  const g = ac.createGain();
+  osc.frequency.value = accent ? 1600 : 1100;
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(0.35, at + 0.002);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + 0.06);
+  osc.connect(g).connect(ac.destination);
+  osc.start(at);
+  osc.stop(at + 0.08);
 }
 
 export interface FlourishNote {

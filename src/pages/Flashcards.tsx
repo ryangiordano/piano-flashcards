@@ -1,15 +1,14 @@
 import { useRef, useState } from "react";
-import { burstAtNote, cardName, chordTitle, isBlackKey, midiLabel, Particles, Stage, useDrill, type ParticleHandle } from "./features/drill";
-import { defaultInstrument } from "./features/instruments";
-import { MicStatus, useMicPitch } from "./features/listening";
-import { StatsPanel, useNoteMemory } from "./features/memory";
-import { ScoreCard } from "./features/score";
-import { Sidebar } from "./features/sidebar";
-import "./styles/base.css";
+import { burstAtNote, cardName, chordTitle, isBlackKey, midiLabel, Particles, Stage, useDrill, type ParticleHandle } from "../features/drill";
+import { defaultInstrument } from "../features/instruments";
+import { MicStatus, useMicPitch } from "../features/listening";
+import { StatsPanel, useNoteMemory } from "../features/memory";
+import { ScoreCard } from "../features/score";
+import { Sidebar } from "../features/sidebar";
 
 const preview = new URLSearchParams(location.search).has("preview");
 
-export default function App() {
+export function Flashcards() {
   const instrument = defaultInstrument;
   const particles = useRef<ParticleHandle>(null);
   const memory = useNoteMemory();
