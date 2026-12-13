@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { audioContext, playClick, playNote, preloadPiano, stopAll, unlockAudio } from "../../instruments";
+import { onAudioInterrupted, playClick, playNote, preloadPiano, stopAll, unlockAudio } from "../../instruments";
 import type { Timeline } from "../timeline";
 import { advance, countIn, currentStep, startCursor, type Cursor, type Due, type Span } from "./schedule";
 
@@ -167,24 +167,19 @@ export function usePlayback({ timeline, span, rate, muted, countInOn, onFrame }:
   // If the system takes the audio away (iPad suspends it after a pause, a call, switching apps), show playback as
   // paused rather than pretending to play; the next Play tap resumes it, since only a tap may.
   useEffect(() => {
-    const ac = audioContext();
-    if (!ac) return;
-    const onState = () => {
-      if (ac.state !== "running" && run.current) {
+    const stopShown = () => {
+      if (run.current) {
         halt();
         setPlaying(false);
       }
     };
     const onHide = () => {
-      if (document.hidden && run.current) {
-        halt();
-        setPlaying(false);
-      }
+      if (document.hidden) stopShown();
     };
-    ac.addEventListener("statechange", onState);
+    const off = onAudioInterrupted(stopShown);
     document.addEventListener("visibilitychange", onHide);
     return () => {
-      ac.removeEventListener("statechange", onState);
+      off();
       document.removeEventListener("visibilitychange", onHide);
     };
   }, [halt]);

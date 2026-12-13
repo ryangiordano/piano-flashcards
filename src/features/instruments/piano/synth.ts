@@ -21,17 +21,71 @@ let loading = false;
 /** Stops for synth-fallback notes still sounding, so `stopAll` can silence them. */
 const voices = new Set<() => void>();
 
+/** Set when the context may be dead: iPad can leave it "interrupted" or with a frozen clock after sleep. */
+let stale = false;
+/** Called with the context's state whenever the live context stops running. */
+const interruptListeners = new Set<() => void>();
+
+function create(): AudioContext | null {
+  const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctor) return null;
+  const made = new Ctor();
+  made.addEventListener("statechange", () => {
+    if (made === ctx && made.state !== "running") for (const l of interruptListeners) l();
+  });
+  return made;
+}
+
+/**
+ * Drops the current context and makes a new one. Samples and voices belong to a context, so they go too;
+ * the piano reloads (from the offline cache) and the synth covers the gap.
+ */
+function replaceContext(): void {
+  const old = ctx;
+  for (const stop of [...voices]) stop();
+  sampled = null;
+  loading = false;
+  stale = false;
+  ctx = create();
+  if (old) void old.close().catch(() => {});
+}
+
 /** The shared audio context, created and resumed on first use. Its clock is what scheduled playback runs on. */
 export function audioContext(): AudioContext | null {
-  if (!ctx) {
-    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctor) return null;
-    ctx = new Ctor();
-  }
-  // Safari also has an "interrupted" state (after a call, or the app going to the background).
+  if (!ctx) ctx = create();
+  if (!ctx) return null;
+  // Safari also has an "interrupted" state (after a call, sleep, or the app going to the background).
   if (ctx.state !== "running") void ctx.resume().catch(() => {});
   return ctx;
 }
+
+/** Runs `listener` whenever the live audio context stops running (suspended, interrupted, closed). */
+export function onAudioInterrupted(listener: () => void): () => void {
+  interruptListeners.add(listener);
+  return () => interruptListeners.delete(listener);
+}
+
+// Coming back from sleep or another app: if the context isn't running, or claims to but its clock is frozen,
+// mark it stale so the next tap replaces it instead of waiting on a resume() that never finishes.
+if (typeof document !== "undefined") {
+  const check = () => {
+    if (document.hidden || !ctx) return;
+    if (ctx.state !== "running") {
+      stale = true;
+      return;
+    }
+    const c = ctx;
+    const t0 = c.currentTime;
+    setTimeout(() => {
+      if (c === ctx && c.state === "running" && c.currentTime === t0) stale = true;
+    }, FROZEN_CHECK_MS);
+  };
+  document.addEventListener("visibilitychange", check);
+  window.addEventListener("pageshow", check);
+  window.addEventListener("focus", check);
+}
+
+const FROZEN_CHECK_MS = 300;
 
 /** A twentieth of a second of silence. */
 const SILENT_WAV = "data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA";
@@ -63,12 +117,21 @@ function claimPlayback(): void {
 }
 
 /**
+ * Call at the start of any tap. Replaces a dead context while the tap still counts as one (a context made
+ * later would stay silent on iPad), and asks a live one to resume.
+ */
+export function wakeAudio(): AudioContext | null {
+  claimPlayback();
+  if (ctx && (stale || ctx.state === "closed" || (ctx.state as string) === "interrupted")) replaceContext();
+  return audioContext();
+}
+
+/**
  * Call from inside a tap or click. iPad Safari only lets audio start that was started during a user gesture,
  * so this plays a silent sample right away, then resolves once the clock is running and notes booked ahead will sound.
  */
 export async function unlockAudio(): Promise<AudioContext | null> {
-  claimPlayback();
-  const ac = audioContext();
+  const ac = wakeAudio();
   if (!ac) return null;
   try {
     const src = ac.createBufferSource();
@@ -81,6 +144,12 @@ export async function unlockAudio(): Promise<AudioContext | null> {
   if (ac.state !== "running") {
     // iPad can leave resume() pending forever when it isn't allowed; never let that hang playback.
     await Promise.race([ac.resume().catch(() => {}), new Promise((r) => setTimeout(r, RESUME_WAIT_MS))]);
+  }
+  if (ac !== ctx) return audioContext();
+  // Still not running: playing now would be silent. Mark it so the next tap starts on a fresh context.
+  if (ac.state !== "running") {
+    stale = true;
+    return null;
   }
   return ac;
 }

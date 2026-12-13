@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { Gauge, Minus, Play, Pause, Plus, Repeat, SkipBack, Timer, Volume2, VolumeX } from "lucide-react";
 import { useParams } from "react-router";
-import { audioContext, Keyboard, playNote, preloadPiano, type KeyMark } from "../../instruments";
+import { Keyboard, wakeAudio, playNote, preloadPiano, type KeyMark } from "../../instruments";
 import { getSheet, updateSheet, validSettings, type SheetMeta, type SheetSettings } from "../library/store";
 import { usePlayback, wholeScore, type Span } from "../playback";
 import { barRange, soundingAt, stepNear, type MeasureBox, type Spot, type Timeline } from "../timeline";
@@ -207,7 +207,7 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
   return (
     // Any tap on the player (a bar, a speed button) wakes the audio while the tap still counts as one on iPad,
     // so a restart that follows it can sound.
-    <Shell title={sheet.meta.name} tools={tools} onPointerDownCapture={() => audioContext()}>
+    <Shell title={sheet.meta.name} tools={tools} onPointerDownCapture={() => wakeAudio()}>
       <div className="score-card">
         <ScoreView
           data={sheet.data}
