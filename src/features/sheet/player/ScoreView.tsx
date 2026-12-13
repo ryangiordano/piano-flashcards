@@ -28,6 +28,8 @@ const RELAYOUT_MS = 250;
 const TAP_SLOP = 10;
 /** How long to hold for a long press; the ring fills over this time. */
 export const HOLD_MS = 550;
+/** Ring size in pixels: big enough that a fingertip on its middle leaves most of the circle showing. */
+const RING = 124;
 
 export function ScoreView({ data, title, onLayout, onError, onHoldMeasure, onTapPoint, spot, spotRef, boxes, shaded, pending }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -161,10 +163,12 @@ export function ScoreView({ data, title, onLayout, onError, onHoldMeasure, onTap
           ))}
       <div className="play-spot" ref={spotRef} hidden={!spot} />
       {ring && (
-        <svg key={ring.id} className={`hold-ring ${ring.done ? "done" : ""}`} style={{ left: ring.x - 34, top: ring.y - 34, ["--hold-ms" as string]: `${HOLD_MS}ms` }} width={68} height={68} viewBox="0 0 68 68">
-          <circle className="track" cx={34} cy={34} r={26} />
-          <circle className="fill" cx={34} cy={34} r={26} pathLength={100} />
-        </svg>
+        <div key={ring.id} className={`hold-ring ${ring.done ? "done" : ""}`} style={{ left: ring.x - RING / 2, top: ring.y - RING / 2, width: RING, height: RING, ["--hold-ms" as string]: `${HOLD_MS}ms` }}>
+          <svg width={RING} height={RING} viewBox={`0 0 ${RING} ${RING}`}>
+            <circle className="track" cx={RING / 2} cy={RING / 2} r={RING / 2 - 8} />
+            <circle className="fill" cx={RING / 2} cy={RING / 2} r={RING / 2 - 8} pathLength={100} />
+          </svg>
+        </div>
       )}
       {loading && <div className="score-loading">Laying out the score…</div>}
     </div>
