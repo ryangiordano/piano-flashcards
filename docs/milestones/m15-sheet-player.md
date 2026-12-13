@@ -4,7 +4,9 @@ Goal: replace MuseScore's mouse-first UI for practice. Upload a MusicXML score, 
 
 ## Status (branch `sheet-player`)
 
-Built, type-checks, unit tests pass (`npm test`). **Not yet run in a browser or on the iPad.** Not merged or deployed.
+Live on `main` / GitHub Pages and working on the iPad (sound, smooth cursor). Gestures: quick tap on the score moves the cursor to the nearest note (lights its keys; playback continues from there); long press (550 ms, filling ring) on a bar picks loop start, a second long press picks the end.
+
+iPad audio notes: Play unlocks audio inside the tap (silent buffer + `navigator.audioSession.type = "playback"` + silent media element) so silent mode doesn't mute it; any tap on the player wakes the AudioContext; playback shows as paused if the system suspends audio. Verified in headless Chrome; the iPad fixes were confirmed by Ryan.
 
 ### Done
 - **Router** (`react-router` v8, `src/router.tsx`): `#/` flashcards (old `App.tsx` moved to `src/pages/Flashcards.tsx`), `#/sheets` library, `#/sheets/:id` player (lazy-loaded so OSMD doesn't bloat the flashcards bundle). Hash routes because GitHub Pages has no rewrite to index.html. Sidebar has a "Sheet music" link.
@@ -15,8 +17,7 @@ Built, type-checks, unit tests pass (`npm test`). **Not yet run in a browser or 
 - **Shared synth** (`instruments/piano/synth.ts`): `playNote` now takes `at` (absolute audio time) and `duration`; added `audioContext()`, `stopAll()`, `playClick()`; re-exported from `features/instruments`.
 
 ## Next steps (in order)
-1. `npm run dev`, open `#/sheets`, upload a real MuseScore export. Check, and fix if wrong:
-   - **MIDI mapping**: `read.ts` assumes `note.halfTone + 12` = MIDI. Confirm middle C lights key 60.
+1. Try longer real scores (repeats, voltas, multi-page). Check, and fix if wrong:
    - **Highlight position**: spots come from the OSMD cursor element's bounding rect relative to the scroll container. Confirm they line up after scrolling and after rotating the iPad (re-layout on width change).
    - **Measure tap boxes**: `readMeasureBoxes` assumes 10 px per OSMD unit × zoom plus the SVG's offset. Confirm taps land on the right bar on multi-system pages.
    - Repeats / voltas: loops pick the first pass of the tapped bars.

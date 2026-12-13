@@ -79,14 +79,13 @@ export async function unlockAudio(): Promise<AudioContext | null> {
     // Nothing to unlock with; resume() below still runs.
   }
   if (ac.state !== "running") {
-    try {
-      await ac.resume();
-    } catch {
-      return ac;
-    }
+    // iPad can leave resume() pending forever when it isn't allowed; never let that hang playback.
+    await Promise.race([ac.resume().catch(() => {}), new Promise((r) => setTimeout(r, RESUME_WAIT_MS))]);
   }
   return ac;
 }
+
+const RESUME_WAIT_MS = 400;
 
 /** Fetches real piano samples in the background; until they arrive, or if they cannot load, notes use the synth below. */
 export function preloadPiano(): void {

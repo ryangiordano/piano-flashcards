@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { playClick, playNote, preloadPiano, stopAll, unlockAudio } from "../../instruments";
+import { audioContext, playClick, playNote, preloadPiano, stopAll, unlockAudio } from "../../instruments";
 import type { Timeline } from "../timeline";
 import { advance, countIn, currentStep, startCursor, type Cursor, type Due, type Span } from "./schedule";
 
@@ -146,24 +146,51 @@ export function usePlayback({ timeline, span, rate, muted, countInOn, onFrame }:
     if (run.current) void start(first, countInOn);
   }, [start, countInOn]);
 
-  // A new loop or speed while playing starts again cleanly: from the loop's start, or from here at the new speed.
+  /** Move to a step: shown at once; if playing, the music carries on from there (no count-in). */
+  const seek = useCallback(
+    (to: number) => {
+      resumeAt.current = to;
+      setStep(to);
+      if (run.current) void start(to, false);
+    },
+    [start],
+  );
+
+  // A new loop or speed while playing starts again cleanly from where it is; a position outside a new loop
+  // moves to the loop's start (see startCursor).
   const spanKey = span ? `${span.fromBar}-${span.toBar}-${span.loop}` : "";
-  const prevSpan = useRef(spanKey);
   useEffect(() => {
-    const spanChanged = prevSpan.current !== spanKey;
-    prevSpan.current = spanKey;
-    if (!run.current) return;
-    if (spanChanged) {
-      const t = live.current.timeline;
-      void start(t && span ? t.bars[span.fromBar].firstStep : 0, false);
-    } else {
-      void start(resumeAt.current, false);
-    }
+    if (run.current) void start(resumeAt.current, false);
     // Restart only on these changes; `start` reads everything else live.
   }, [spanKey, rate]);
+
+  // If the system takes the audio away (iPad suspends it after a pause, a call, switching apps), show playback as
+  // paused rather than pretending to play; the next Play tap resumes it, since only a tap may.
+  useEffect(() => {
+    const ac = audioContext();
+    if (!ac) return;
+    const onState = () => {
+      if (ac.state !== "running" && run.current) {
+        halt();
+        setPlaying(false);
+      }
+    };
+    const onHide = () => {
+      if (document.hidden && run.current) {
+        halt();
+        setPlaying(false);
+      }
+    };
+    ac.addEventListener("statechange", onState);
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      ac.removeEventListener("statechange", onState);
+      document.removeEventListener("visibilitychange", onHide);
+    };
+  }, [halt]);
 
   // Leaving the page stops the music. (A muted hand needs no restart: it applies from the next notes booked.)
   useEffect(() => halt, [halt]);
 
-  return { playing, step, play, pause, rewind };
+  return { playing, step, play, pause, rewind, seek };
 }

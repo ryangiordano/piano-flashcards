@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
-import { Keyboard, playNote, preloadPiano, type KeyMark } from "../../instruments";
+import { audioContext, Keyboard, playNote, preloadPiano, type KeyMark } from "../../instruments";
 import { getSheet, updateSheet, validSettings, type SheetMeta, type SheetSettings } from "../library/store";
 import { usePlayback, wholeScore, type Span } from "../playback";
-import { barRange, soundingAt, type MeasureBox, type Spot, type Timeline } from "../timeline";
+import { barRange, soundingAt, stepNear, type MeasureBox, type Spot, type Timeline } from "../timeline";
 import { ScoreView } from "./ScoreView";
 import "./player.css";
 
@@ -104,7 +104,15 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
 
   const set = (patch: Partial<SheetSettings>) => setSettings((s) => ({ ...s, ...patch }));
 
-  const onTapMeasure = (m: number) => {
+  const onTapPoint = (x: number, y: number) => {
+    const s = stepNear(spots, x, y);
+    if (s === null) return;
+    // Outside the loop the music couldn't go there, so a tap outside it clears the loop.
+    if (settings.loop && timeline && span && (s < timeline.bars[span.fromBar].firstStep || s > timeline.bars[span.toBar].lastStep)) set({ loop: null });
+    pb.seek(s);
+  };
+
+  const onHoldMeasure = (m: number) => {
     if (pending === null) {
       setPending(m);
       return;
@@ -127,9 +135,9 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
   }, [shownStep, spots, pb.playing]);
 
   const loopLabel = (() => {
-    if (pending !== null) return `From bar ${barNumber(timeline, pending)} — tap the last bar`;
+    if (pending !== null) return `From bar ${barNumber(timeline, pending)} — long-press the last bar`;
     if (settings.loop) return `Looping bars ${barNumber(timeline, settings.loop.from)}–${barNumber(timeline, settings.loop.to)}`;
-    return "Tap a bar, then another, to loop them";
+    return "Tap a note to jump · long-press two bars to loop";
   })();
 
   const rateIdx = RATES.indexOf(settings.rate);
@@ -140,13 +148,16 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
   const bpm = timeline ? Math.round(timeline.bpm * settings.rate) : null;
 
   return (
-    <>
+    // Any tap on the player (a bar, a speed button) wakes the audio while the tap still counts as one on iPad,
+    // so a restart that follows it can sound.
+    <div className="player" onPointerDownCapture={() => audioContext()}>
       <ScoreView
         data={sheet.data}
         title={sheet.meta.name}
         onLayout={onLayout}
         onError={onError}
-        onTapMeasure={onTapMeasure}
+        onHoldMeasure={onHoldMeasure}
+        onTapPoint={onTapPoint}
         spot={shownStep !== null ? spots[shownStep] ?? null : null}
         spotRef={spotEl}
         boxes={boxes}
@@ -216,7 +227,7 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
       <div className="sheet-keys">
         <Keyboard marks={marks} onKey={(m) => playNote(m)} />
       </div>
-    </>
+    </div>
   );
 }
 

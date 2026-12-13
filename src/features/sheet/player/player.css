@@ -5,7 +5,7 @@
 .sheet-bar .back.right { justify-self: end; }
 .sheet-bar .back:active { background: #eef2ff; }
 
-.score-scroll { position: relative; flex: 1; min-height: 0; overflow: auto; background: #fff; -webkit-overflow-scrolling: touch; }
+.score-scroll { position: relative; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; flex: 1; min-height: 0; overflow: auto; background: #fff; -webkit-overflow-scrolling: touch; }
 .score-host { width: 100%; }
 .score-host svg { display: block; }
 .play-spot { position: absolute; left: 0; top: 0; width: 18px; will-change: transform; border-radius: 6px; background: rgba(37, 99, 235, 0.22); box-shadow: inset 0 0 0 2px rgba(37, 99, 235, 0.55); pointer-events: none; }
@@ -33,3 +33,15 @@
 .rate small { font-size: 12px; font-weight: 500; color: #6b6860; }
 .sheet-keys { flex: none; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: #f4f3ef; }
 @keyframes pulse { 50% { opacity: .45; } }
+.player { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+/* Hold-to-select ring: fills over --hold-ms, then pops when the long press lands. */
+.hold-ring { position: absolute; pointer-events: none; transform: rotate(-90deg); animation: ring-in .12s ease-out both; }
+.hold-ring circle { fill: none; stroke-width: 7; }
+.hold-ring .track { stroke: rgba(17, 17, 17, 0.12); }
+.hold-ring .fill { stroke: #ca8a04; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: ring-fill var(--hold-ms) linear forwards; }
+.hold-ring.done { animation: ring-pop .3s ease-out forwards; }
+.hold-ring.done .fill { animation: none; stroke-dashoffset: 0; }
+@keyframes ring-fill { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes ring-in { from { opacity: 0; transform: rotate(-90deg) scale(.6); } to { opacity: 1; transform: rotate(-90deg) scale(1); } }
+@keyframes ring-pop { from { opacity: 1; transform: rotate(-90deg) scale(1); } to { opacity: 0; transform: rotate(-90deg) scale(1.5); } }

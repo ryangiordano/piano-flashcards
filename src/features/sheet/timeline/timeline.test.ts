@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barRange, buildTimeline, soundingAt } from "./timeline";
+import { barRange, buildTimeline, soundingAt, stepNear } from "./timeline";
 import type { RawStep } from "./types";
 
 const spot = { x: 0, y: 0, height: 0 };
@@ -78,5 +78,27 @@ describe("barRange", () => {
 
   it("returns null for a measure that never plays", () => {
     expect(barRange(t, 9, 9)).toBeNull();
+  });
+});
+
+describe("stepNear", () => {
+  // Two lines of three notes.
+  const spots = [10, 50, 90, 10, 50, 90].map((x, i) => ({ x, y: i < 3 ? 100 : 300, height: 80 }));
+
+  it("picks the closest note across on the tapped line", () => {
+    expect(stepNear(spots, 55, 140)).toBe(1);
+    expect(stepNear(spots, 85, 320)).toBe(5);
+  });
+
+  it("allows some slack above and below the staff", () => {
+    expect(stepNear(spots, 12, 90)).toBe(0);
+  });
+
+  it("falls back to the nearest note anywhere between lines", () => {
+    expect(stepNear(spots, 12, 260)).toBe(3);
+  });
+
+  it("returns null with nothing drawn", () => {
+    expect(stepNear([], 0, 0)).toBeNull();
   });
 });

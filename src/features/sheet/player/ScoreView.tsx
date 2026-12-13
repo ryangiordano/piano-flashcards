@@ -8,7 +8,10 @@ interface Props {
   /** Called after the first render with the timeline, and again with fresh positions after each re-layout. */
   onLayout: (timeline: Timeline, boxes: MeasureBox[]) => void;
   onError: (message: string) => void;
-  onTapMeasure: (measure: number) => void;
+  /** A long press on a bar: picks loop ends. */
+  onHoldMeasure: (measure: number) => void;
+  /** A quick tap: a point in score pixels, to move the cursor to the nearest note. */
+  onTapPoint: (x: number, y: number) => void;
   /** The step's spot, used to keep it scrolled into view. */
   spot: Spot | null;
   /** The highlight element; the player moves it every frame itself. */
@@ -21,10 +24,12 @@ interface Props {
 }
 
 const RELAYOUT_MS = 250;
-/** Taps that move further than this are scrolls, not measure picks. */
+/** Presses that move further than this are scrolls, not taps or holds. */
 const TAP_SLOP = 10;
+/** How long to hold for a long press; the ring fills over this time. */
+export const HOLD_MS = 550;
 
-export function ScoreView({ data, title, onLayout, onError, onTapMeasure, spot, spotRef, boxes, shaded, pending }: Props) {
+export function ScoreView({ data, title, onLayout, onError, onHoldMeasure, onTapPoint, spot, spotRef, boxes, shaded, pending }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const callbacks = useRef({ onLayout, onError });
@@ -32,7 +37,9 @@ export function ScoreView({ data, title, onLayout, onError, onTapMeasure, spot, 
     callbacks.current = { onLayout, onError };
   });
   const [loading, setLoading] = useState(true);
-  const down = useRef<{ x: number; y: number } | null>(null);
+  const press = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout>; held: boolean } | null>(null);
+  /** The filling ring: where it is drawn and whether the hold completed. */
+  const [ring, setRing] = useState<{ x: number; y: number; done: boolean; id: number } | null>(null);
 
   useEffect(() => {
     const el = host.current;
@@ -85,27 +92,61 @@ export function ScoreView({ data, title, onLayout, onError, onTapMeasure, spot, 
     }
   }, [spot]);
 
-  const pointIn = (e: PointerEvent) => {
+  const pointIn = (clientX: number, clientY: number) => {
     const box = scroller.current!;
     const r = box.getBoundingClientRect();
-    return { x: e.clientX - r.left + box.scrollLeft, y: e.clientY - r.top + box.scrollTop };
+    return { x: clientX - r.left + box.scrollLeft, y: clientY - r.top + box.scrollTop };
+  };
+  const cancel = () => {
+    if (press.current) clearTimeout(press.current.timer);
+    press.current = null;
+    setRing((r) => (r && !r.done ? null : r));
   };
   const onDown = (e: PointerEvent) => {
-    down.current = { x: e.clientX, y: e.clientY };
+    if (!e.isPrimary) return;
+    cancel();
+    const p = pointIn(e.clientX, e.clientY);
+    const id = Date.now();
+    const timer = setTimeout(() => {
+      if (!press.current) return;
+      press.current.held = true;
+      const m = measureAt(boxes, p.x, p.y);
+      setRing({ ...p, done: true, id });
+      if (m !== null) onHoldMeasure(m);
+      navigator.vibrate?.(15);
+      setTimeout(() => setRing((r) => (r?.id === id ? null : r)), 320);
+    }, HOLD_MS);
+    press.current = { x: e.clientX, y: e.clientY, timer, held: false };
+    setRing({ ...p, done: false, id });
+  };
+  const onMove = (e: PointerEvent) => {
+    const d = press.current;
+    if (d && !d.held && Math.hypot(e.clientX - d.x, e.clientY - d.y) > TAP_SLOP) cancel();
   };
   const onUp = (e: PointerEvent) => {
-    const d = down.current;
-    down.current = null;
-    if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > TAP_SLOP) return;
-    const p = pointIn(e);
-    const m = measureAt(boxes, p.x, p.y);
-    if (m !== null) onTapMeasure(m);
+    const d = press.current;
+    if (!d) return;
+    clearTimeout(d.timer);
+    press.current = null;
+    if (d.held) return;
+    setRing(null);
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > TAP_SLOP) return;
+    const p = pointIn(e.clientX, e.clientY);
+    onTapPoint(p.x, p.y);
   };
 
   const lo = shaded ? shaded.from : pending;
   const hi = shaded ? shaded.to : pending;
   return (
-    <div className="score-scroll" ref={scroller} onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={() => (down.current = null)}>
+    <div
+      className="score-scroll"
+      ref={scroller}
+      onPointerDown={onDown}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onPointerCancel={cancel}
+      onContextMenu={(e) => e.preventDefault()}
+    >
       <div className="score-host" ref={host} />
       {lo !== null &&
         hi !== null &&
@@ -119,6 +160,12 @@ export function ScoreView({ data, title, onLayout, onError, onTapMeasure, spot, 
             />
           ))}
       <div className="play-spot" ref={spotRef} hidden={!spot} />
+      {ring && (
+        <svg key={ring.id} className={`hold-ring ${ring.done ? "done" : ""}`} style={{ left: ring.x - 34, top: ring.y - 34, ["--hold-ms" as string]: `${HOLD_MS}ms` }} width={68} height={68} viewBox="0 0 68 68">
+          <circle className="track" cx={34} cy={34} r={26} />
+          <circle className="fill" cx={34} cy={34} r={26} pathLength={100} />
+        </svg>
+      )}
       {loading && <div className="score-loading">Laying out the score…</div>}
     </div>
   );

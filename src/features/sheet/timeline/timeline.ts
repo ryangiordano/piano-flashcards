@@ -1,4 +1,4 @@
-import type { Bar, RawStep, Timeline, TimedNote } from "./types";
+import type { Bar, RawStep, Spot, Timeline, TimedNote } from "./types";
 
 const EPS = 1e-6;
 
@@ -74,4 +74,30 @@ export function barRange(timeline: Timeline, a: number, b: number): { from: numb
   // Only forward through the written measures: a repeat that jumps back ends the range.
   while (to + 1 < timeline.bars.length && timeline.bars[to + 1].measure > timeline.bars[to].measure && timeline.bars[to + 1].measure <= hi) to++;
   return { from, to };
+}
+
+/**
+ * The step drawn nearest a tapped point: among steps on the tapped line (the point is within their height,
+ * with some slack), the one closest across; anywhere on the page if no line was hit.
+ */
+export function stepNear(spots: Spot[], x: number, y: number, slack = 24): number | null {
+  let best: number | null = null;
+  let bestD = Infinity;
+  spots.forEach((s, i) => {
+    if (y < s.y - slack || y > s.y + s.height + slack) return;
+    const d = Math.abs(s.x - x);
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  });
+  if (best !== null) return best;
+  spots.forEach((s, i) => {
+    const d = Math.hypot(s.x - x, s.y + s.height / 2 - y);
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  });
+  return best;
 }
