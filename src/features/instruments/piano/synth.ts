@@ -33,11 +33,41 @@ export function audioContext(): AudioContext | null {
   return ctx;
 }
 
+/** A twentieth of a second of silence. */
+const SILENT_WAV = "data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA";
+let claimed = false;
+
+/**
+ * On iPad and iPhone, web audio follows the silent switch / Control Center silent mode unless the page says it is
+ * playing music. (The flashcards escape this only because the microphone switches the audio session over.)
+ * Newer WebKit has navigator.audioSession for that; older versions are switched by a media element playing during a tap.
+ */
+function claimPlayback(): void {
+  const nav = navigator as Navigator & { audioSession?: { type: string } };
+  try {
+    if (nav.audioSession && nav.audioSession.type !== "play-and-record") nav.audioSession.type = "playback";
+  } catch {
+    // Not supported; the media element below still helps.
+  }
+  if (claimed) return;
+  claimed = true;
+  try {
+    const el = new Audio(SILENT_WAV);
+    el.setAttribute("playsinline", "");
+    void el.play().catch(() => {
+      claimed = false;
+    });
+  } catch {
+    claimed = false;
+  }
+}
+
 /**
  * Call from inside a tap or click. iPad Safari only lets audio start that was started during a user gesture,
  * so this plays a silent sample right away, then resolves once the clock is running and notes booked ahead will sound.
  */
 export async function unlockAudio(): Promise<AudioContext | null> {
+  claimPlayback();
   const ac = audioContext();
   if (!ac) return null;
   try {
