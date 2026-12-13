@@ -14,6 +14,8 @@ export interface SheetSettings {
   /** Staves (0 = top) that are lit but not played, so you can play that hand yourself. */
   muted: number[];
   countIn: boolean;
+  /** Keys fill from the top as their next note approaches. */
+  guide: boolean;
 }
 
 export interface SheetMeta {
@@ -25,7 +27,7 @@ export interface SheetMeta {
   settings: SheetSettings;
 }
 
-export const DEFAULT_SETTINGS: SheetSettings = { rate: 1, loop: null, muted: [], countIn: true };
+export const DEFAULT_SETTINGS: SheetSettings = { rate: 1, loop: null, muted: [], countIn: true, guide: false };
 
 const DB = "piano-flashcards";
 const META = "sheets";
@@ -72,6 +74,7 @@ export function validSettings(raw: unknown): SheetSettings {
     loop: loop && isInt(loop.from) && isInt(loop.to) ? { from: Math.min(loop.from, loop.to), to: Math.max(loop.from, loop.to) } : null,
     muted: Array.isArray(r.muted) ? r.muted.filter(isInt) : [],
     countIn: typeof r.countIn === "boolean" ? r.countIn : DEFAULT_SETTINGS.countIn,
+    guide: typeof r.guide === "boolean" ? r.guide : DEFAULT_SETTINGS.guide,
   };
 }
 

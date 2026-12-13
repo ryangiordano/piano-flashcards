@@ -3,6 +3,8 @@ import { onAudioInterrupted, playClick, playNote, preloadPiano, stopAll, unlockA
 import type { Timeline } from "../timeline";
 import { advance, countIn, currentStep, startCursor, type Cursor, type Due, type Span } from "./schedule";
 
+export type { Due };
+
 /** How often the scheduler wakes, and how far ahead it books notes on the audio clock. */
 const TICK_MS = 25;
 const LOOKAHEAD_S = 0.2;
@@ -20,6 +22,10 @@ interface Options {
    * (null at a loop's wrap or the end), and how far through the gap to it the clock is (0-1). For moving the highlight smoothly.
    */
   onFrame?: (step: number, next: number | null, frac: number) => void;
+  /** Seconds to look ahead for `onAhead`; 0 turns it off. */
+  aheadSeconds?: number;
+  /** Called every animation frame while playing with the audio time and every step due within `aheadSeconds`. */
+  onAhead?: (now: number, upcoming: Due[]) => void;
 }
 
 type WakeLock = { release: () => Promise<void> };
@@ -29,12 +35,12 @@ type WakeLock = { release: () => Promise<void> };
  * Notes are booked a little ahead with exact audio times, and the highlight reads the same clock,
  * so sound and picture cannot drift apart however busy the page is.
  */
-export function usePlayback({ timeline, span, rate, muted, countInOn, onFrame }: Options) {
+export function usePlayback({ timeline, span, rate, muted, countInOn, onFrame, aheadSeconds = 0, onAhead }: Options) {
   const [playing, setPlaying] = useState(false);
   const [step, setStep] = useState<number | null>(null);
-  const live = useRef({ timeline, span, rate, muted, onFrame });
+  const live = useRef({ timeline, span, rate, muted, onFrame, aheadSeconds, onAhead });
   useEffect(() => {
-    live.current = { timeline, span, rate, muted, onFrame };
+    live.current = { timeline, span, rate, muted, onFrame, aheadSeconds, onAhead };
   });
   const run = useRef<{ cursor: Cursor; played: Due[]; timer: ReturnType<typeof setInterval>; raf: number; endsAt: number | null } | null>(null);
   /** Where to resume from after a pause. */
@@ -94,6 +100,13 @@ export function usePlayback({ timeline, span, rate, muted, countInOn, onFrame }:
       };
       const frame = () => {
         const now = ac.currentTime;
+        const { aheadSeconds: ahead, onAhead: report, timeline: tl, span: sp, rate: rt } = live.current;
+        if (ahead > 0 && report && tl && sp) {
+          // Steps already booked but not yet sounding, plus the ones the scheduler hasn't reached yet.
+          const booked = r.played.filter((d) => d.time > now);
+          const later = advance(tl, sp, rt, r.cursor, now + ahead).due;
+          report(now, booked.concat(later));
+        }
         const cur = currentStep(r.played, now);
         if (cur !== null) {
           setStep(cur);

@@ -20,3 +20,4 @@ export const piano: Instrument = {
 
 export { Keyboard, type KeyMark } from "./Keyboard";
 export { audioContext, playClick, playNote, preloadPiano, onAudioInterrupted, stopAll, unlockAudio, wakeAudio } from "./synth";
+export { BLACK_H, KEY_H } from "./layout";

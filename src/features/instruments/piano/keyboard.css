@@ -14,3 +14,4 @@
 .key-label .chip.out { animation: label-out .9s ease-in forwards; }
 @keyframes label-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes label-out { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-36px); } }
+.key-fill { pointer-events: none; }

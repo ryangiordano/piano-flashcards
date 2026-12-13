@@ -19,6 +19,9 @@ iPad audio notes: Play unlocks audio inside the tap (silent buffer + `navigator.
 ### Layout (v0.2)
 The sheet pages use the flashcards' left rail (`features/sidebar/Rail.tsx`, wrapped by `features/sheet/Shell.tsx`) instead of a top header and a control bar: Flashcards / Library links, then the player's tools (Play, Restart, Loop, Speed popover, Count-in, per-hand sound). Score sits in a white rounded card like the flashcards stage. Icons are `lucide-react`; the speed popover is `@radix-ui/react-popover` with the app's own CSS. Loop shading is anchored to the staff lines (`readMeasureBoxes`), so every bar has the same height regardless of the notes. The flashcards' `Sidebar` is now built on the same `Rail` parts with lucide icons (clef drawings kept, smaller), and its combo readout lives in the corner of the stage card instead of floating over the keyboard, which now spans the full width. There is deliberately no floating chip for the loop: the shaded bars and the active Loop item in the rail show it.
 
+### Key guide (v0.3)
+Rail toggle "Key guide" (saved per piece, off by default): each key fills from the top over one beat before its next note (`playback/guide.ts`, tested), colored by staff; full = play it now. The frame loop looks ahead with the pure scheduler (`advance` from the live cursor), so fills cross loop wraps and run during the count-in. Fill bars are sized directly in the DOM each frame (Keyboard `fills` ref). Ideas: fade the guide a little each loop pass; guide only one hand.
+
 ## Next steps (in order)
 1. Try longer real scores (repeats, voltas, multi-page). Check, and fix if wrong:
    - **Highlight position**: spots come from the OSMD cursor element's bounding rect relative to the scroll container. Confirm they line up after scrolling and after rotating the iPad (re-layout on width change).

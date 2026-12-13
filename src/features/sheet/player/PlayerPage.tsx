@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
-import { Gauge, Minus, Play, Pause, Plus, Repeat, SkipBack, Timer, Volume2, VolumeX } from "lucide-react";
+import { ChevronsDown, Gauge, Minus, Play, Pause, Plus, Repeat, SkipBack, Timer, Volume2, VolumeX } from "lucide-react";
 import { useParams } from "react-router";
-import { Keyboard, wakeAudio, playNote, preloadPiano, type KeyMark } from "../../instruments";
+import { BLACK_H, KEY_H, Keyboard, wakeAudio, playNote, preloadPiano, type KeyMark } from "../../instruments";
 import { getSheet, updateSheet, validSettings, type SheetMeta, type SheetSettings } from "../library/store";
-import { usePlayback, wholeScore, type Span } from "../playback";
+import { guideFills, guideLead, usePlayback, wholeScore, type Due, type Span } from "../playback";
 import { barRange, soundingAt, stepNear, type MeasureBox, type Spot, type Timeline } from "../timeline";
 import { RailButton, RailDivider } from "../../sidebar";
 import { Shell } from "../Shell";
@@ -96,7 +96,43 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
     const a = spotsRef.current[step];
     if (el && a) placeSpot(el, glide(a, next === null ? undefined : spotsRef.current[next], frac));
   }, []);
-  const pb = usePlayback({ timeline, span, rate: settings.rate, muted: settings.muted, countInOn: settings.countIn, onFrame });
+  // Key guide: bars that fill each key from the top as its next note approaches. Sized directly every frame.
+  const fillEls = useRef(new Map<number, SVGRectElement>());
+  const filled = useRef(new Set<number>());
+  const onAhead = useCallback(
+    (now: number, upcoming: Due[]) => {
+      if (!timeline) return;
+      const fills = guideFills(timeline, upcoming, now, guideLead(timeline, settings.rate));
+      for (const midi of filled.current) if (!fills.has(midi)) fillEls.current.get(midi)?.setAttribute("height", "0");
+      filled.current = new Set(fills.keys());
+      for (const [midi, f] of fills) {
+        const el = fillEls.current.get(midi);
+        if (!el) continue;
+        const keyH = isBlack(midi) ? BLACK_H : KEY_H;
+        el.setAttribute("height", String(Math.max(0, f.frac * keyH)));
+        el.setAttribute("fill", STAFF_COLORS[f.staff % STAFF_COLORS.length]);
+        el.setAttribute("fill-opacity", String(0.25 + 0.45 * f.frac));
+      }
+    },
+    [timeline, settings.rate],
+  );
+  const pb = usePlayback({
+    timeline,
+    span,
+    rate: settings.rate,
+    muted: settings.muted,
+    countInOn: settings.countIn,
+    onFrame,
+    aheadSeconds: settings.guide && timeline ? guideLead(timeline, settings.rate) : 0,
+    onAhead,
+  });
+
+  // Empty every key when playback stops or the guide is switched off.
+  useEffect(() => {
+    if (pb.playing && settings.guide) return;
+    for (const midi of filled.current) fillEls.current.get(midi)?.setAttribute("height", "0");
+    filled.current.clear();
+  }, [pb.playing, settings.guide]);
 
   const set = (patch: Partial<SheetSettings>) => setSettings((s) => ({ ...s, ...patch }));
 
@@ -186,6 +222,13 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>
+      <RailButton
+        icon={<ChevronsDown size={22} />}
+        label="Key guide"
+        active={settings.guide}
+        aria-pressed={settings.guide}
+        onClick={() => set({ guide: !settings.guide })}
+      />
       <RailButton icon={<Timer size={22} />} label="Count-in" active={settings.countIn} aria-pressed={settings.countIn} onClick={() => set({ countIn: !settings.countIn })} />
       {staffCount > 0 && <RailDivider />}
       {Array.from({ length: staffCount }, (_, i) => {
@@ -224,7 +267,7 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
         />
       </div>
 
-      <Keyboard marks={marks} onKey={(m) => playNote(m)} />
+      <Keyboard marks={marks} onKey={(m) => playNote(m)} fills={settings.guide ? fillEls : undefined} />
     </Shell>
   );
 }
@@ -239,3 +282,6 @@ function placeSpot(el: HTMLDivElement, s: Spot) {
   el.style.transform = `translate3d(${s.x - 9}px, ${s.y}px, 0)`;
   el.style.height = `${s.height}px`;
 }
+
+const BLACK_PCS = new Set([1, 3, 6, 8, 10]);
+const isBlack = (midi: number) => BLACK_PCS.has(midi % 12);
