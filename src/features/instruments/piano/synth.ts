@@ -28,8 +28,34 @@ export function audioContext(): AudioContext | null {
     if (!Ctor) return null;
     ctx = new Ctor();
   }
-  if (ctx.state === "suspended") void ctx.resume();
+  // Safari also has an "interrupted" state (after a call, or the app going to the background).
+  if (ctx.state !== "running") void ctx.resume().catch(() => {});
   return ctx;
+}
+
+/**
+ * Call from inside a tap or click. iPad Safari only lets audio start that was started during a user gesture,
+ * so this plays a silent sample right away, then resolves once the clock is running and notes booked ahead will sound.
+ */
+export async function unlockAudio(): Promise<AudioContext | null> {
+  const ac = audioContext();
+  if (!ac) return null;
+  try {
+    const src = ac.createBufferSource();
+    src.buffer = ac.createBuffer(1, 1, ac.sampleRate);
+    src.connect(ac.destination);
+    src.start(0);
+  } catch {
+    // Nothing to unlock with; resume() below still runs.
+  }
+  if (ac.state !== "running") {
+    try {
+      await ac.resume();
+    } catch {
+      return ac;
+    }
+  }
+  return ac;
 }
 
 /** Fetches real piano samples in the background; until they arrive, or if they cannot load, notes use the synth below. */

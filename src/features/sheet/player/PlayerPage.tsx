@@ -90,7 +90,17 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
   }, []);
 
   const span = useMemo(() => (timeline ? spanFor(timeline, settings.loop) : null), [timeline, settings.loop]);
-  const pb = usePlayback({ timeline, span, rate: settings.rate, muted: settings.muted, countInOn: settings.countIn });
+  const spotEl = useRef<HTMLDivElement>(null);
+  const spotsRef = useRef(spots);
+  useEffect(() => {
+    spotsRef.current = spots;
+  }, [spots]);
+  const onFrame = useCallback((step: number, next: number | null, frac: number) => {
+    const el = spotEl.current;
+    const a = spotsRef.current[step];
+    if (el && a) placeSpot(el, glide(a, next === null ? undefined : spotsRef.current[next], frac));
+  }, []);
+  const pb = usePlayback({ timeline, span, rate: settings.rate, muted: settings.muted, countInOn: settings.countIn, onFrame });
 
   const set = (patch: Partial<SheetSettings>) => setSettings((s) => ({ ...s, ...patch }));
 
@@ -108,6 +118,13 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
     if (!timeline || shownStep === null) return [];
     return soundingAt(timeline, shownStep).map((n) => ({ midi: n.midi, color: STAFF_COLORS[n.staff % STAFF_COLORS.length] }));
   }, [timeline, shownStep]);
+
+  // When stopped, or after a re-layout, park the highlight on the current step.
+  useEffect(() => {
+    const el = spotEl.current;
+    const at = shownStep !== null ? spots[shownStep] : undefined;
+    if (el && at && !pb.playing) placeSpot(el, at);
+  }, [shownStep, spots, pb.playing]);
 
   const loopLabel = (() => {
     if (pending !== null) return `From bar ${barNumber(timeline, pending)} — tap the last bar`;
@@ -131,6 +148,7 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
         onError={onError}
         onTapMeasure={onTapMeasure}
         spot={shownStep !== null ? spots[shownStep] ?? null : null}
+        spotRef={spotEl}
         boxes={boxes}
         shaded={pending === null ? settings.loop : null}
         pending={pending}
@@ -200,6 +218,17 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
       </div>
     </>
   );
+}
+
+/** Between two steps on the same line the highlight slides at the music's pace; across a line break it waits, then jumps. */
+function glide(a: Spot, b: Spot | undefined, frac: number): Spot {
+  if (!b || Math.abs(a.y - b.y) > 1 || b.x < a.x) return a;
+  return { x: a.x + (b.x - a.x) * frac, y: a.y, height: a.height };
+}
+
+function placeSpot(el: HTMLDivElement, s: Spot) {
+  el.style.transform = `translate3d(${s.x - 9}px, ${s.y}px, 0)`;
+  el.style.height = `${s.height}px`;
 }
 
 function barNumber(t: Timeline | null, measure: number): number {

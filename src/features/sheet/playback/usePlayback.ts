@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { audioContext, playClick, playNote, preloadPiano, stopAll } from "../../instruments";
+import { playClick, playNote, preloadPiano, stopAll, unlockAudio } from "../../instruments";
 import type { Timeline } from "../timeline";
 import { advance, countIn, currentStep, startCursor, type Cursor, type Due, type Span } from "./schedule";
 
@@ -15,6 +15,11 @@ interface Options {
   rate: number;
   muted: number[];
   countInOn: boolean;
+  /**
+   * Called every animation frame while playing, outside React rendering: the step showing, the step after it
+   * (null at a loop's wrap or the end), and how far through the gap to it the clock is (0-1). For moving the highlight smoothly.
+   */
+  onFrame?: (step: number, next: number | null, frac: number) => void;
 }
 
 type WakeLock = { release: () => Promise<void> };
@@ -24,17 +29,20 @@ type WakeLock = { release: () => Promise<void> };
  * Notes are booked a little ahead with exact audio times, and the highlight reads the same clock,
  * so sound and picture cannot drift apart however busy the page is.
  */
-export function usePlayback({ timeline, span, rate, muted, countInOn }: Options) {
+export function usePlayback({ timeline, span, rate, muted, countInOn, onFrame }: Options) {
   const [playing, setPlaying] = useState(false);
   const [step, setStep] = useState<number | null>(null);
-  const live = useRef({ timeline, span, rate, muted });
-  live.current = { timeline, span, rate, muted };
+  const live = useRef({ timeline, span, rate, muted, onFrame });
+  useEffect(() => {
+    live.current = { timeline, span, rate, muted, onFrame };
+  });
   const run = useRef<{ cursor: Cursor; played: Due[]; timer: ReturnType<typeof setInterval>; raf: number; endsAt: number | null } | null>(null);
   /** Where to resume from after a pause. */
   const resumeAt = useRef(0);
   const wake = useRef<WakeLock | null>(null);
 
   const halt = useCallback(() => {
+    generation.current++;
     const r = run.current;
     if (!r) return;
     clearInterval(r.timer);
@@ -45,12 +53,22 @@ export function usePlayback({ timeline, span, rate, muted, countInOn }: Options)
     wake.current = null;
   }, []);
 
+  /** Bumped by every start and halt, so a start still waiting for audio can tell it was superseded. */
+  const generation = useRef(0);
+
   const start = useCallback(
-    (fromStep: number, withCountIn: boolean) => {
+    async (fromStep: number, withCountIn: boolean) => {
       halt();
+      const gen = ++generation.current;
+      const unlocking = unlockAudio();
+      setPlaying(true);
+      const ac = await unlocking;
       const { timeline: t, span: s } = live.current;
-      const ac = audioContext();
-      if (!t || !s || !ac || !t.steps.length) return;
+      if (gen !== generation.current) return;
+      if (!t || !s || !ac || !t.steps.length) {
+        setPlaying(false);
+        return;
+      }
       preloadPiano();
       let at = ac.currentTime + LEAD_S;
       if (withCountIn) {
@@ -80,6 +98,12 @@ export function usePlayback({ timeline, span, rate, muted, countInOn }: Options)
         if (cur !== null) {
           setStep(cur);
           resumeAt.current = cur;
+          const i = r.played.findIndex((d) => d.time > now);
+          const nextDue = i >= 0 ? r.played[i] : { step: r.cursor.step, time: r.cursor.time };
+          const prevDue = i > 0 ? r.played[i - 1] : r.played[r.played.length - 1];
+          const gap = nextDue.time - prevDue.time;
+          const frac = gap > 0 ? Math.min(1, Math.max(0, (now - prevDue.time) / gap)) : 0;
+          live.current.onFrame?.(cur, nextDue.step === cur + 1 ? nextDue.step : null, frac);
           // Forget steps already passed, keeping the one showing.
           const keep = r.played.findIndex((d) => d.time > now);
           if (keep > 1) r.played.splice(0, keep - 1);
@@ -95,7 +119,6 @@ export function usePlayback({ timeline, span, rate, muted, countInOn }: Options)
       tick();
       r.timer = setInterval(tick, TICK_MS);
       r.raf = requestAnimationFrame(frame);
-      setPlaying(true);
       const nav = navigator as Navigator & { wakeLock?: { request: (type: "screen") => Promise<WakeLock> } };
       nav.wakeLock
         ?.request("screen")
@@ -108,7 +131,7 @@ export function usePlayback({ timeline, span, rate, muted, countInOn }: Options)
     [halt],
   );
 
-  const play = useCallback(() => start(resumeAt.current, countInOn), [start, countInOn]);
+  const play = useCallback(() => void start(resumeAt.current, countInOn), [start, countInOn]);
   const pause = useCallback(() => {
     halt();
     setPlaying(false);
@@ -120,7 +143,7 @@ export function usePlayback({ timeline, span, rate, muted, countInOn }: Options)
     const first = t && s ? t.bars[s.fromBar]?.firstStep ?? 0 : 0;
     resumeAt.current = first;
     setStep(first);
-    if (run.current) start(first, countInOn);
+    if (run.current) void start(first, countInOn);
   }, [start, countInOn]);
 
   // A new loop or speed while playing starts again cleanly: from the loop's start, or from here at the new speed.
@@ -132,9 +155,9 @@ export function usePlayback({ timeline, span, rate, muted, countInOn }: Options)
     if (!run.current) return;
     if (spanChanged) {
       const t = live.current.timeline;
-      start(t && span ? t.bars[span.fromBar].firstStep : 0, false);
+      void start(t && span ? t.bars[span.fromBar].firstStep : 0, false);
     } else {
-      start(resumeAt.current, false);
+      void start(resumeAt.current, false);
     }
     // Restart only on these changes; `start` reads everything else live.
   }, [spanKey, rate]);

@@ -1,5 +1,5 @@
 import { OpenSheetMusicDisplay } from "opensheetmusicdisplay";
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
 import { measureAt, readMeasureBoxes, readTimeline, type MeasureBox, type Spot, type Timeline } from "../timeline";
 
 interface Props {
@@ -9,7 +9,10 @@ interface Props {
   onLayout: (timeline: Timeline, boxes: MeasureBox[]) => void;
   onError: (message: string) => void;
   onTapMeasure: (measure: number) => void;
+  /** The step's spot, used to keep it scrolled into view. */
   spot: Spot | null;
+  /** The highlight element; the player moves it every frame itself. */
+  spotRef: RefObject<HTMLDivElement | null>;
   boxes: MeasureBox[];
   /** Written measures shaded as the loop, inclusive. */
   shaded: { from: number; to: number } | null;
@@ -21,11 +24,13 @@ const RELAYOUT_MS = 250;
 /** Taps that move further than this are scrolls, not measure picks. */
 const TAP_SLOP = 10;
 
-export function ScoreView({ data, title, onLayout, onError, onTapMeasure, spot, boxes, shaded, pending }: Props) {
+export function ScoreView({ data, title, onLayout, onError, onTapMeasure, spot, spotRef, boxes, shaded, pending }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const callbacks = useRef({ onLayout, onError });
-  callbacks.current = { onLayout, onError };
+  useEffect(() => {
+    callbacks.current = { onLayout, onError };
+  });
   const [loading, setLoading] = useState(true);
   const down = useRef<{ x: number; y: number } | null>(null);
 
@@ -113,7 +118,7 @@ export function ScoreView({ data, title, onLayout, onError, onTapMeasure, spot, 
               style={{ left: b.x, top: b.y - 6, width: b.width, height: b.height + 12 }}
             />
           ))}
-      {spot && <div className="play-spot" style={{ left: spot.x - 9, top: spot.y, height: spot.height }} />}
+      <div className="play-spot" ref={spotRef} hidden={!spot} />
       {loading && <div className="score-loading">Laying out the score…</div>}
     </div>
   );
