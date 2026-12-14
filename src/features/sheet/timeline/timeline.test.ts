@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barRange, buildTimeline, soundingAt, stepNear } from "./timeline";
+import { barRange, buildTimeline, soundingAt, soundingNotes, stepNear } from "./timeline";
 import type { RawStep } from "./types";
 
 const spot = { x: 0, y: 0, height: 0 };
@@ -100,5 +100,15 @@ describe("stepNear", () => {
 
   it("returns null with nothing drawn", () => {
     expect(stepNear([], 0, 0)).toBeNull();
+  });
+});
+
+describe("soundingNotes", () => {
+  it("includes only the earlier notes still held, not their whole step", () => {
+    const raw = bar(0, 0);
+    raw[0].notes.push({ midi: 48, quarters: 4, staff: 1 });
+    const t = buildTimeline(raw, 2);
+    expect(soundingNotes(t, 2)).toEqual([[0, 1], [2, 0]]);
+    expect(soundingNotes(t, 0)).toEqual([[0, 0], [0, 1]]);
   });
 });

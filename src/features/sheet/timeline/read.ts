@@ -25,6 +25,15 @@ function heldQuarters(note: Note): number | null {
   return tie.Notes.reduce((sum, n) => sum + n.Length.RealValue * 4, 0);
 }
 
+function glyphOf(osmd: OpenSheetMusicDisplay, note: Note): SVGGElement | null {
+  try {
+    const g = osmd.EngravingRules.GNote(note) as unknown as { getSVGGElement?: () => SVGGElement | undefined } | undefined;
+    return g?.getSVGGElement?.() ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function spotOf(cursor: HTMLElement, container: HTMLElement): Spot {
   const c = container.getBoundingClientRect();
   const r = cursor.getBoundingClientRect();
@@ -34,8 +43,10 @@ function spotOf(cursor: HTMLElement, container: HTMLElement): Spot {
 /**
  * Walks a rendered score with OSMD's cursor in playing order (repeats unrolled) and turns it into a timeline.
  * The cursor is left hidden: the player draws its own highlight at each step's spot.
+ * If `glyphs` is given, it is filled with each step's drawn note groups, in the same order as the step's notes
+ * (null where a note isn't drawn), for lighting them up as they play.
  */
-export function readTimeline(osmd: OpenSheetMusicDisplay, container: HTMLElement): Timeline {
+export function readTimeline(osmd: OpenSheetMusicDisplay, container: HTMLElement, glyphs?: (SVGGElement | null)[][]): Timeline {
   const staves = osmd.Sheet.Staves;
   const cursor = osmd.cursor;
   cursor.show();
@@ -45,6 +56,7 @@ export function readTimeline(osmd: OpenSheetMusicDisplay, container: HTMLElement
   for (let guard = 0; !cursor.Iterator.EndReached && guard < 100_000; guard++) {
     const it = cursor.Iterator;
     const notes: RawStep["notes"] = [];
+    const drawn: (SVGGElement | null)[] = [];
     for (const entry of it.CurrentVoiceEntries) {
       if (entry.IsGrace) continue;
       for (const note of entry.Notes) {
@@ -52,8 +64,10 @@ export function readTimeline(osmd: OpenSheetMusicDisplay, container: HTMLElement
         const quarters = heldQuarters(note);
         if (quarters === null) continue;
         notes.push({ midi: note.halfTone + OSMD_TO_MIDI, quarters, staff: Math.max(0, staves.indexOf(note.ParentStaff)) });
+        if (glyphs) drawn.push(glyphOf(osmd, note));
       }
     }
+    glyphs?.push(drawn as SVGGElement[]);
     const measure = it.CurrentMeasure;
     raw.push({
       quarter: it.CurrentEnrolledTimestamp.RealValue * 4,

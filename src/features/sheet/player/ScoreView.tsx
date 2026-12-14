@@ -7,7 +7,7 @@ interface Props {
   data: ArrayBuffer;
   title: string;
   /** Called after the first render with the timeline, and again with fresh positions after each re-layout. */
-  onLayout: (timeline: Timeline, boxes: MeasureBox[]) => void;
+  onLayout: (timeline: Timeline, boxes: MeasureBox[], glyphs: (SVGGElement | null)[][]) => void;
   onError: (message: string) => void;
   /** A long press on a bar: picks loop ends. */
   onHoldMeasure: (measure: number) => void;
@@ -68,7 +68,10 @@ export function ScoreView({ data, title, onLayout, onError, onHoldMeasure, onTap
       if (!alive) return;
       width = el.clientWidth;
       osmd.render();
-      callbacks.current.onLayout(readTimeline(osmd, box), readMeasureBoxes(osmd, box));
+      addGlowFilter(el);
+      const glyphs: (SVGGElement | null)[][] = [];
+      const timeline = readTimeline(osmd, box, glyphs);
+      callbacks.current.onLayout(timeline, readMeasureBoxes(osmd, box), glyphs);
     };
     osmd
       .load(new Blob([data]), title)
@@ -167,15 +170,13 @@ export function ScoreView({ data, title, onLayout, onError, onHoldMeasure, onTap
       <div className="score-host" ref={host} />
       {lo !== null &&
         hi !== null &&
-        boxes
-          .filter((b) => b.measure >= lo && b.measure <= hi)
-          .map((b) => (
-            <div
-              key={`${b.measure}-${b.x}-${b.y}`}
-              className={`loop-shade ${shaded ? "set" : "pending"}`}
-              style={{ left: b.x, top: b.y - 6, width: b.width, height: b.height + 12 }}
-            />
-          ))}
+        shadeRows(boxes.filter((b) => b.measure >= lo && b.measure <= hi)).map((r) => (
+          <div
+            key={`${lo}-${hi}-${r.y}`}
+            className={`loop-shade ${shaded ? "set" : "pending"}`}
+            style={{ left: r.x, top: r.y - 6, width: r.width, height: r.height + 12 }}
+          />
+        ))}
       <div className="play-spot" ref={spotRef} hidden={!spot} />
       {ring && (
         <div key={ring.id} className={`hold-ring ${ring.done ? "done" : ""}`} style={{ left: ring.x - RING / 2, top: ring.y - RING / 2, width: RING, height: RING, ["--hold-ms" as string]: `${HOLD_MS}ms` }}>
@@ -190,4 +191,38 @@ export function ScoreView({ data, title, onLayout, onError, onHoldMeasure, onTap
     <canvas className="trail" ref={canvas} aria-hidden />
     </>
   );
+}
+
+export const GLOW_FILTER = "note-glow";
+
+/** Adds a soft blue glow filter to the rendered score's SVG, for notes that are playing. */
+function addGlowFilter(host: HTMLElement) {
+  const svg = host.querySelector("svg");
+  if (!svg || svg.querySelector(`#${GLOW_FILTER}`)) return;
+  const ns = "http://www.w3.org/2000/svg";
+  const defs = document.createElementNS(ns, "defs");
+  defs.innerHTML = `
+    <filter id="${GLOW_FILTER}" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2.4" result="blur" />
+      <feFlood flood-color="#60a5fa" flood-opacity="0.95" />
+      <feComposite in2="blur" operator="in" result="glow" />
+      <feMerge><feMergeNode in="glow" /><feMergeNode in="glow" /><feMergeNode in="SourceGraphic" /></feMerge>
+    </filter>`;
+  svg.prepend(defs);
+}
+
+/** Joins the selected bars on each line of the score into one strip, so a selection has no seams between bars. */
+function shadeRows(boxes: MeasureBox[]): { x: number; y: number; width: number; height: number }[] {
+  const rows = new Map<number, { x0: number; x1: number; y: number; height: number }>();
+  for (const b of boxes) {
+    const key = Math.round(b.y);
+    const r = rows.get(key);
+    if (!r) rows.set(key, { x0: b.x, x1: b.x + b.width, y: b.y, height: b.height });
+    else {
+      r.x0 = Math.min(r.x0, b.x);
+      r.x1 = Math.max(r.x1, b.x + b.width);
+      r.height = Math.max(r.height, b.height);
+    }
+  }
+  return [...rows.values()].map((r) => ({ x: r.x0, y: r.y, width: r.x1 - r.x0, height: r.height }));
 }

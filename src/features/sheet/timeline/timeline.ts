@@ -64,6 +64,22 @@ export function soundingAt(timeline: Timeline, i: number): TimedNote[] {
   return out;
 }
 
+/** Every note sounding at the moment `steps[i]` starts, as [step, index into that step's notes], oldest first. */
+export function soundingNotes(timeline: Timeline, i: number): [number, number][] {
+  const step = timeline.steps[i];
+  if (!step) return [];
+  const out: [number, number][] = [];
+  for (let j = i - 1; j >= 0; j--) {
+    const prev = timeline.steps[j];
+    if (step.at - prev.at > 16) break;
+    prev.notes.forEach((n, k) => {
+      if (prev.at + n.duration > step.at + EPS) out.unshift([j, k]);
+    });
+  }
+  step.notes.forEach((_, k) => out.push([i, k]));
+  return out;
+}
+
 /** The first pass of the bars that play written measures `a` to `b` (either order), or null if none. */
 export function barRange(timeline: Timeline, a: number, b: number): { from: number; to: number } | null {
   const lo = Math.min(a, b);

@@ -6,9 +6,6 @@
   /* A soft spotlight rather than a box: strongest in the middle, fading to nothing at both sides. */
   background: linear-gradient(90deg, rgba(37, 99, 235, 0) 0%, rgba(37, 99, 235, .14) 22%, rgba(37, 99, 235, .3) 50%, rgba(37, 99, 235, .14) 78%, rgba(37, 99, 235, 0) 100%); }
 .trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
-.loop-shade { position: absolute; border-radius: 6px; pointer-events: none; }
-.loop-shade.set { background: rgba(234, 179, 8, 0.16); box-shadow: inset 0 0 0 2px rgba(234, 179, 8, 0.45); }
-.loop-shade.pending { background: rgba(234, 179, 8, 0.08); box-shadow: inset 0 0 0 2px rgba(234, 179, 8, 0.7); animation: pulse 1.2s infinite; }
 .score-loading { padding: 40px; text-align: center; color: #6b6860; }
 .score-scroll .score-loading { position: absolute; inset: 0; }
 .sheet-error { margin: 40px auto; max-width: 520px; padding: 16px 18px; border-radius: 12px; background: #fef2f2; color: #991b1b; }
@@ -40,3 +37,15 @@
 .pop-chip { flex: 1; height: 38px; border: 0; border-radius: 10px; background: #f1f0ec; font-weight: 600; }
 .pop-chip.on { background: #111; color: #fff; }
 .pop-arrow { fill: #fff; }
+
+/* Notes that are sounding glow blue; they ease back to black when released. */
+.score-host .vf-stavenote path { transition: fill .35s ease-out, stroke .35s ease-out; }
+.score-host .vf-stavenote.lit path { fill: #2563eb; stroke: #2563eb; transition: none; }
+
+/* Loop selection: square, borderless, fading out at its ends like the spotlight, and fading in when it appears. */
+.loop-shade { position: absolute; pointer-events: none; background: rgba(234, 179, 8, .2);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  animation: shade-in .4s ease-out both; }
+.loop-shade.pending { background: rgba(234, 179, 8, .14); animation: shade-in .4s ease-out both, pulse 1.2s .4s infinite; }
+@keyframes shade-in { from { opacity: 0; } to { opacity: 1; } }

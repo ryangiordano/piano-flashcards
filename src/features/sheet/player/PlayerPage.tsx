@@ -5,10 +5,10 @@ import { useParams } from "react-router";
 import { BLACK_H, KEY_H, Keyboard, wakeAudio, playNote, preloadPiano, type KeyMark } from "../../instruments";
 import { getSheet, updateSheet, validSettings, type SheetMeta, type SheetSettings } from "../library/store";
 import { guideFills, guideLead, usePlayback, wholeScore, type Due, type Span } from "../playback";
-import { barRange, soundingAt, stepNear, type MeasureBox, type Spot, type Timeline } from "../timeline";
+import { barRange, soundingAt, soundingNotes, stepNear, type MeasureBox, type Spot, type Timeline } from "../timeline";
 import { RailButton, RailDivider } from "../../sidebar";
 import { Shell } from "../Shell";
-import { ScoreView } from "./ScoreView";
+import { GLOW_FILTER, ScoreView } from "./ScoreView";
 import type { Trail } from "./trail";
 import "./player.css";
 
@@ -79,12 +79,32 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
     void updateSheet(id, { settings }).catch(() => {});
   }, [id, settings]);
 
-  const onLayout = useCallback((t: Timeline, b: MeasureBox[]) => {
+  // Drawn note groups per step, and which steps are lit now. Lit directly in the SVG, outside React.
+  const glyphs = useRef<(SVGGElement | null)[][]>([]);
+  const lit = useRef<SVGGElement[]>([]);
+  const litFor = useRef<number | null>(null);
+  const timelineRef = useRef<Timeline | null>(null);
+  const lightStep = useCallback((i: number | null, force = false) => {
+    if (!force && i === litFor.current) return;
+    litFor.current = i;
+    const t = timelineRef.current;
+    const next = t && i !== null ? soundingNotes(t, i).map(([s, k]) => glyphs.current[s]?.[k]).filter((g): g is SVGGElement => !!g) : [];
+    const keep = new Set(next);
+    for (const g of lit.current) if (!keep.has(g)) setLit(g, false);
+    for (const g of next) setLit(g, true);
+    lit.current = next;
+  }, []);
+
+  const onLayout = useCallback((t: Timeline, b: MeasureBox[], g: (SVGGElement | null)[][]) => {
+    lit.current = [];
+    glyphs.current = g;
+    timelineRef.current ??= t;
+    lightStep(litFor.current, true);
     // Times never change on a re-layout; only where things are drawn does.
     setTimeline((prev) => prev ?? t);
     setSpots(t.steps.map((s) => spanSpot(s.spot, b.find((box) => box.measure === t.bars[s.bar]?.measure))));
     setBoxes(b);
-  }, []);
+  }, [lightStep]);
 
   const span = useMemo(() => (timeline ? spanFor(timeline, settings.loop) : null), [timeline, settings.loop]);
   const spotEl = useRef<HTMLDivElement>(null);
@@ -99,8 +119,9 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
     if (!el || !a) return;
     const s = glide(a, next === null ? undefined : spotsRef.current[next], frac);
     placeSpot(el, s);
+    lightStep(step);
     trail.current?.emit(s.x, s.y, s.height);
-  }, []);
+  }, [lightStep]);
   // Key guide: bars that fill each key from the top as its next note approaches. Sized directly every frame.
   const fillEls = useRef(new Map<number, SVGRectElement>());
   const filled = useRef(new Set<number>());
@@ -172,7 +193,8 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
       placeSpot(el, at);
       trail.current?.break();
     }
-  }, [shownStep, spots, pb.playing]);
+    if (!pb.playing) lightStep(shownStep);
+  }, [shownStep, spots, pb.playing, lightStep]);
 
   const clearLoop = () => {
     setPending(null);
@@ -304,3 +326,9 @@ function placeSpot(el: HTMLDivElement, s: Spot) {
 
 const BLACK_PCS = new Set([1, 3, 6, 8, 10]);
 const isBlack = (midi: number) => BLACK_PCS.has(midi % 12);
+
+function setLit(g: SVGGElement, on: boolean) {
+  g.classList.toggle("lit", on);
+  if (on) g.setAttribute("filter", `url(#${GLOW_FILTER})`);
+  else g.removeAttribute("filter");
+}
