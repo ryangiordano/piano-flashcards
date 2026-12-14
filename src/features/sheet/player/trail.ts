@@ -18,7 +18,9 @@ const MAX = 700;
 /** Motes per second while the spotlight sits still, plus more for every pixel it moves. */
 const BASE_RATE = 70;
 const PER_PX = 0.9;
-const COLOR = "37, 99, 235";
+// Lighter than the spotlight's blue so the motes read as part of its glow, not dark specks.
+const COLOR = "96, 165, 250";
+const MAX_ALPHA = 0.5;
 
 export class Trail {
   private motes: Mote[] = [];
@@ -136,7 +138,7 @@ export class Trail {
       const y = m.y - oy;
       if (x < -8 || y < -8 || x > w + 8 || y > h + 8) continue;
       const k = 1 - m.age / m.life;
-      ctx.globalAlpha = 0.7 * k * k;
+      ctx.globalAlpha = MAX_ALPHA * k * k;
       ctx.fillStyle = `rgb(${COLOR})`;
       ctx.beginPath();
       ctx.arc(x, y, m.size * (0.6 + 0.4 * k), 0, Math.PI * 2);
