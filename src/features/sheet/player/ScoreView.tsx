@@ -1,5 +1,6 @@
 import { OpenSheetMusicDisplay } from "opensheetmusicdisplay";
 import { useEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
+import { Trail } from "./trail";
 import { measureAt, readMeasureBoxes, readTimeline, type MeasureBox, type Spot, type Timeline } from "../timeline";
 
 interface Props {
@@ -16,6 +17,8 @@ interface Props {
   spot: Spot | null;
   /** The highlight element; the player moves it every frame itself. */
   spotRef: RefObject<HTMLDivElement | null>;
+  /** Set to the particle trail once the score is mounted. */
+  trailRef: RefObject<Trail | null>;
   boxes: MeasureBox[];
   /** Written measures shaded as the loop, inclusive. */
   shaded: { from: number; to: number } | null;
@@ -31,7 +34,7 @@ export const HOLD_MS = 550;
 /** Ring size in pixels: big enough that a fingertip on its middle leaves most of the circle showing. */
 const RING = 124;
 
-export function ScoreView({ data, title, onLayout, onError, onHoldMeasure, onTapPoint, spot, spotRef, boxes, shaded, pending }: Props) {
+export function ScoreView({ data, title, onLayout, onError, onHoldMeasure, onTapPoint, spot, spotRef, trailRef, boxes, shaded, pending }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const callbacks = useRef({ onLayout, onError });
@@ -39,6 +42,17 @@ export function ScoreView({ data, title, onLayout, onError, onHoldMeasure, onTap
     callbacks.current = { onLayout, onError };
   });
   const [loading, setLoading] = useState(true);
+  const canvas = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    if (!canvas.current || !scroller.current) return;
+    const trail = new Trail(canvas.current, scroller.current);
+    trailRef.current = trail;
+    return () => {
+      trail.dispose();
+      if (trailRef.current === trail) trailRef.current = null;
+    };
+  }, [trailRef]);
   const press = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout>; held: boolean } | null>(null);
   /** The filling ring: where it is drawn and whether the hold completed. */
   const [ring, setRing] = useState<{ x: number; y: number; done: boolean; id: number } | null>(null);
@@ -140,6 +154,7 @@ export function ScoreView({ data, title, onLayout, onError, onHoldMeasure, onTap
   const lo = shaded ? shaded.from : pending;
   const hi = shaded ? shaded.to : pending;
   return (
+    <>
     <div
       className="score-scroll"
       ref={scroller}
@@ -172,5 +187,7 @@ export function ScoreView({ data, title, onLayout, onError, onHoldMeasure, onTap
       )}
       {loading && <div className="score-loading">Laying out the score…</div>}
     </div>
+    <canvas className="trail" ref={canvas} aria-hidden />
+    </>
   );
 }

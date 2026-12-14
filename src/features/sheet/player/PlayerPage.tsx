@@ -9,6 +9,7 @@ import { barRange, soundingAt, stepNear, type MeasureBox, type Spot, type Timeli
 import { RailButton, RailDivider } from "../../sidebar";
 import { Shell } from "../Shell";
 import { ScoreView } from "./ScoreView";
+import type { Trail } from "./trail";
 import "./player.css";
 
 const STAFF_COLORS = ["#2563eb", "#16a34a", "#d97706", "#db2777"];
@@ -81,7 +82,7 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
   const onLayout = useCallback((t: Timeline, b: MeasureBox[]) => {
     // Times never change on a re-layout; only where things are drawn does.
     setTimeline((prev) => prev ?? t);
-    setSpots(t.steps.map((s) => s.spot));
+    setSpots(t.steps.map((s) => spanSpot(s.spot, b.find((box) => box.measure === t.bars[s.bar]?.measure))));
     setBoxes(b);
   }, []);
 
@@ -91,10 +92,14 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
   useEffect(() => {
     spotsRef.current = spots;
   }, [spots]);
+  const trail = useRef<Trail | null>(null);
   const onFrame = useCallback((step: number, next: number | null, frac: number) => {
     const el = spotEl.current;
     const a = spotsRef.current[step];
-    if (el && a) placeSpot(el, glide(a, next === null ? undefined : spotsRef.current[next], frac));
+    if (!el || !a) return;
+    const s = glide(a, next === null ? undefined : spotsRef.current[next], frac);
+    placeSpot(el, s);
+    trail.current?.emit(s.x, s.y, s.height);
   }, []);
   // Key guide: bars that fill each key from the top as its next note approaches. Sized directly every frame.
   const fillEls = useRef(new Map<number, SVGRectElement>());
@@ -163,7 +168,10 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
   useEffect(() => {
     const el = spotEl.current;
     const at = shownStep !== null ? spots[shownStep] : undefined;
-    if (el && at && !pb.playing) placeSpot(el, at);
+    if (el && at && !pb.playing) {
+      placeSpot(el, at);
+      trail.current?.break();
+    }
   }, [shownStep, spots, pb.playing]);
 
   const clearLoop = () => {
@@ -261,6 +269,7 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
           onTapPoint={onTapPoint}
           spot={shownStep !== null ? spots[shownStep] ?? null : null}
           spotRef={spotEl}
+          trailRef={trail}
           boxes={boxes}
           shaded={pending === null ? settings.loop : null}
           pending={pending}
@@ -278,8 +287,18 @@ function glide(a: Spot, b: Spot | undefined, frac: number): Spot {
   return { x: a.x + (b.x - a.x) * frac, y: a.y, height: a.height };
 }
 
+/** Spotlight width in pixels; matches .play-spot in player.css. */
+const SPOT_W = 34;
+/** How far the loop shading reaches past the staff lines; the spotlight matches it so the two line up. */
+const SHADE_PAD = 6;
+
+/** Stretches a step's spot to the full height of its bar's shading (top staff line to bottom, plus padding). */
+function spanSpot(s: Spot, box: MeasureBox | undefined): Spot {
+  return box ? { x: s.x, y: box.y - SHADE_PAD, height: box.height + SHADE_PAD * 2 } : s;
+}
+
 function placeSpot(el: HTMLDivElement, s: Spot) {
-  el.style.transform = `translate3d(${s.x - 9}px, ${s.y}px, 0)`;
+  el.style.transform = `translate3d(${s.x - SPOT_W / 2}px, ${s.y}px, 0)`;
   el.style.height = `${s.height}px`;
 }
 
