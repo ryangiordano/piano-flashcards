@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PitchDetector } from "pitchy";
-import type { DetectorConfig } from "../instruments";
+import { allowRecording, releaseRecording, type DetectorConfig } from "../instruments";
 import { acceptPitch, clarityNeeded, createStabilizer, isLoudEnough, rmsOf, STABLE_FRAMES } from "./pitch";
 import type { Heard } from "./types";
 
@@ -25,6 +25,7 @@ export function useMicPitch(onFrame: (heard: Heard | null) => void, detector: De
   const stop = useCallback(() => {
     stopRef.current?.();
     stopRef.current = null;
+    releaseRecording();
     setListening(false);
     setHeardMidi(null);
   }, []);
@@ -32,6 +33,7 @@ export function useMicPitch(onFrame: (heard: Heard | null) => void, detector: De
   const start = useCallback(async () => {
     setError(null);
     try {
+      allowRecording();
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
       });

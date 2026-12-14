@@ -116,6 +116,31 @@ function claimPlayback(): void {
   }
 }
 
+type SessionNav = Navigator & { audioSession?: { type: string } };
+
+/**
+ * Switches the iPad audio session to allow the microphone. Call before getUserMedia: the "playback" session the
+ * player claims (to play through silent mode) refuses recording with "audio session category is not compatible".
+ */
+export function allowRecording(): void {
+  try {
+    const session = (navigator as SessionNav).audioSession;
+    if (session && session.type !== "play-and-record") session.type = "play-and-record";
+  } catch {
+    // Not supported: nothing to switch.
+  }
+}
+
+/** Hands the audio session back to the system once the microphone is off; the player claims playback again on its next tap. */
+export function releaseRecording(): void {
+  try {
+    const session = (navigator as SessionNav).audioSession;
+    if (session && session.type === "play-and-record") session.type = "auto";
+  } catch {
+    // Not supported.
+  }
+}
+
 /**
  * Call at the start of any tap. Replaces a dead context while the tap still counts as one (a context made
  * later would stay silent on iPad), and asks a live one to resume.
