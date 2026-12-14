@@ -4,7 +4,10 @@
 .score-host svg { display: block; }
 .play-spot { position: absolute; left: 0; top: 0; width: 34px; will-change: transform; pointer-events: none;
   /* A soft spotlight rather than a box: strongest in the middle, fading to nothing at both sides. */
-  background: linear-gradient(90deg, rgba(37, 99, 235, 0) 0%, rgba(37, 99, 235, .14) 22%, rgba(37, 99, 235, .3) 50%, rgba(37, 99, 235, .14) 78%, rgba(37, 99, 235, 0) 100%); }
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0) 0%, rgba(37, 99, 235, .14) 22%, rgba(37, 99, 235, .3) 50%, rgba(37, 99, 235, .14) 78%, rgba(37, 99, 235, 0) 100%);
+  /* Soft top and bottom too, matching the loop selection. */
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%); }
 .trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
 .score-loading { padding: 40px; text-align: center; color: #6b6860; }
 .score-scroll .score-loading { position: absolute; inset: 0; }
@@ -44,8 +47,11 @@
 
 /* Loop selection: square, borderless, fading out at its ends like the spotlight, and fading in when it appears. */
 .loop-shade { position: absolute; pointer-events: none; background: rgba(234, 179, 8, .2);
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  /* Fades on all four sides: one gradient across, one down, kept where both are opaque. */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%), linear-gradient(180deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%), linear-gradient(180deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  mask-composite: intersect;
   animation: shade-in .4s ease-out both; }
 .loop-shade.pending { background: rgba(234, 179, 8, .14); animation: shade-in .4s ease-out both, pulse 1.2s .4s infinite; }
 @keyframes shade-in { from { opacity: 0; } to { opacity: 1; } }
