@@ -193,21 +193,25 @@ export function ScoreView({ data, title, onLayout, onError, onHoldMeasure, onTap
   );
 }
 
-export const GLOW_FILTER = "note-glow";
+/** Glow colours per staff, matching the staff colours used on the keyboard (lighter, for a halo). */
+const GLOW_COLORS = ["#60a5fa", "#4ade80", "#fbbf24", "#f472b6"];
+export const glowFilterId = (staff: number) => `note-glow-${staff % GLOW_COLORS.length}`;
 
-/** Adds a soft blue glow filter to the rendered score's SVG, for notes that are playing. */
+/** Adds soft glow filters, one per staff colour, to the rendered score's SVG, for notes that are playing. */
 function addGlowFilter(host: HTMLElement) {
   const svg = host.querySelector("svg");
-  if (!svg || svg.querySelector(`#${GLOW_FILTER}`)) return;
+  if (!svg || svg.querySelector(`#${glowFilterId(0)}`)) return;
   const ns = "http://www.w3.org/2000/svg";
   const defs = document.createElementNS(ns, "defs");
-  defs.innerHTML = `
-    <filter id="${GLOW_FILTER}" x="-60%" y="-60%" width="220%" height="220%">
+  defs.innerHTML = GLOW_COLORS.map(
+    (color, i) => `
+    <filter id="${glowFilterId(i)}" x="-60%" y="-60%" width="220%" height="220%">
       <feGaussianBlur in="SourceAlpha" stdDeviation="2.4" result="blur" />
-      <feFlood flood-color="#60a5fa" flood-opacity="0.95" />
+      <feFlood flood-color="${color}" flood-opacity="0.95" />
       <feComposite in2="blur" operator="in" result="glow" />
       <feMerge><feMergeNode in="glow" /><feMergeNode in="glow" /><feMergeNode in="SourceGraphic" /></feMerge>
-    </filter>`;
+    </filter>`,
+  ).join("");
   svg.prepend(defs);
 }
 

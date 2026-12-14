@@ -8,7 +8,7 @@ import { guideFills, guideLead, usePlayback, wholeScore, type Due, type Span } f
 import { barRange, soundingAt, soundingNotes, stepNear, type MeasureBox, type Spot, type Timeline } from "../timeline";
 import { RailButton, RailDivider } from "../../sidebar";
 import { Shell } from "../Shell";
-import { GLOW_FILTER, ScoreView } from "./ScoreView";
+import { glowFilterId, ScoreView } from "./ScoreView";
 import type { Trail } from "./trail";
 import "./player.css";
 
@@ -88,11 +88,17 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
     if (!force && i === litFor.current) return;
     litFor.current = i;
     const t = timelineRef.current;
-    const next = t && i !== null ? soundingNotes(t, i).map(([s, k]) => glyphs.current[s]?.[k]).filter((g): g is SVGGElement => !!g) : [];
-    const keep = new Set(next);
-    for (const g of lit.current) if (!keep.has(g)) setLit(g, false);
-    for (const g of next) setLit(g, true);
-    lit.current = next;
+    const next: [SVGGElement, number][] = [];
+    if (t && i !== null) {
+      for (const [s, k] of soundingNotes(t, i)) {
+        const g = glyphs.current[s]?.[k];
+        if (g) next.push([g, t.steps[s].notes[k].staff]);
+      }
+    }
+    const keep = new Set(next.map(([g]) => g));
+    for (const g of lit.current) if (!keep.has(g)) setLit(g, null);
+    for (const [g, staff] of next) setLit(g, staff);
+    lit.current = next.map(([g]) => g);
   }, []);
 
   const onLayout = useCallback((t: Timeline, b: MeasureBox[], g: (SVGGElement | null)[][]) => {
@@ -327,8 +333,13 @@ function placeSpot(el: HTMLDivElement, s: Spot) {
 const BLACK_PCS = new Set([1, 3, 6, 8, 10]);
 const isBlack = (midi: number) => BLACK_PCS.has(midi % 12);
 
-function setLit(g: SVGGElement, on: boolean) {
-  g.classList.toggle("lit", on);
-  if (on) g.setAttribute("filter", `url(#${GLOW_FILTER})`);
-  else g.removeAttribute("filter");
+/** Lights a drawn note in its staff's colour (blue right hand, green left hand…), or unlights it with null. */
+function setLit(g: SVGGElement, staff: number | null) {
+  g.classList.toggle("lit", staff !== null);
+  if (staff === null) {
+    g.removeAttribute("filter");
+    return;
+  }
+  g.style.setProperty("--lit", STAFF_COLORS[staff % STAFF_COLORS.length]);
+  g.setAttribute("filter", `url(#${glowFilterId(staff)})`);
 }

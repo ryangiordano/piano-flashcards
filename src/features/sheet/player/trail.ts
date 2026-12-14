@@ -16,11 +16,11 @@ interface Mote {
 
 const MAX = 700;
 /** Motes per second while the spotlight sits still, plus more for every pixel it moves. */
-const BASE_RATE = 70;
-const PER_PX = 0.9;
+const BASE_RATE = 32;
+const PER_PX = 0.4;
 // Lighter than the spotlight's blue so the motes read as part of its glow, not dark specks.
 const COLOR = "96, 165, 250";
-const MAX_ALPHA = 0.5;
+const MAX_ALPHA = 0.3;
 
 export class Trail {
   private motes: Mote[] = [];
@@ -61,7 +61,7 @@ export class Trail {
         vy: (Math.random() - 0.5) * 26,
         age: 0,
         life: 0.5 + Math.random() * 0.8,
-        size: 1.2 + Math.random() * 2.4,
+        size: 1 + Math.random() * 1.6,
       });
     }
     if (this.carry > 1) this.carry = 1;

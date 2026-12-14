@@ -40,7 +40,7 @@
 
 /* Notes that are sounding glow blue; they ease back to black when released. */
 .score-host .vf-stavenote path { transition: fill .35s ease-out, stroke .35s ease-out; }
-.score-host .vf-stavenote.lit path { fill: #2563eb; stroke: #2563eb; transition: none; }
+.score-host .vf-stavenote.lit path { fill: var(--lit, #2563eb); stroke: var(--lit, #2563eb); transition: none; }
 
 /* Loop selection: square, borderless, fading out at its ends like the spotlight, and fading in when it appears. */
 .loop-shade { position: absolute; pointer-events: none; background: rgba(234, 179, 8, .2);
