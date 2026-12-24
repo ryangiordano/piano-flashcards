@@ -12,8 +12,8 @@
 - [x] Correct-note flourish: rising major arpeggio of the played note (`piano/synth.ts`), deployed
 - [x] M13 note memory, weighted dealing, stats panel, clear memory (built and tested, not yet deployed)
 - [x] M14 arpeggio cards: popular major/minor triads played note by note, saved sidebar setting (built and tested; not yet tried on the real piano or deployed)
-- [ ] M15 sheet music player: live; falling-notes view deployed (not yet tried on the iPad). See `docs/milestones/m15-sheet-player.md`
-- [ ] M6 animation layer, M7 achievements, M8 ocarina module (see `docs/roadmap.md`)
+- [ ] M15 sheet music player: live; falling-notes view deployed (not yet tried on the iPad); ocarina play-along deployed (not yet tried on the iPad or checked against the ocarina); falling ocarina diagrams to revisit. See `docs/milestones/m15-sheet-player.md`
+- [ ] M6 animation layer, M7 achievements, M8 ocarina flashcard drill (fingerings and diagram done) (see `docs/roadmap.md`)
 - [ ] Test mode (timing/score)
 - [ ] PWA install polish
 
@@ -38,12 +38,12 @@
 - Try M14 on the real piano: check the mic copes with the ring of the previous note between steps. Then more qualities (7ths, dim, sus) and, later, simultaneous chords once polyphony is feasible.
 - M6: spike Motion, measure bundle delta, decide (see `docs/milestones/m6-animation.md`).
 - M7: achievements on top of it.
-- M8 waits on the ocarina model and fingering chart from the user.
+- Check A4-B4 and C#5 fingerings on the ocarina with a tuner, or against its paper chart.
 - Tune thresholds on the real piano with `?debug`.
 
 ## Open questions
 - Octave errors on the lowest notes?
-- Ocarina model/key and chart (blocks M8).
+- Should ocarina playback sound in the shifted octave?
 
 ## Notes
 - Tappable piano: pressing an on-screen key sounds a synthesized note (`instruments/piano/synth.ts`) and is graded instantly via `useDrill.onKey`; the mic is ignored for `MIC_MUTE_MS` after a tap so it does not grade the speaker.

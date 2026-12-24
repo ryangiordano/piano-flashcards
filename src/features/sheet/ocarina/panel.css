@@ -1,0 +1,7 @@
+.ocarina-panel { flex: 0 0 34%; min-height: 0; display: flex; gap: 12px; padding: 10px 16px; background: #fff; border-radius: 22px; box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.05); }
+.ocarina-panel figure { margin: 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.ocarina-panel svg { flex: 1; min-height: 0; }
+.ocarina-panel figcaption { display: flex; align-items: baseline; gap: 10px; color: #6b6860; }
+.ocarina-panel figcaption b { font-size: 24px; color: #111; }
+.ocarina-now { flex: 3; }
+.ocarina-next { flex: 2; border-left: 1px solid #ece9e2; padding-left: 12px; opacity: .85; }

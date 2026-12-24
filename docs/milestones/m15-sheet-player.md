@@ -25,6 +25,9 @@ Rail toggle "Key guide" (saved per piece, off by default): each key fills from t
 ### Falling notes view (v0.4)
 A second view of the player, toggled from the rail and saved per piece (`features/sheet/falling/`): notes fall onto an 88-key keyboard over a starfield, blue for the right hand and green for the left, black-key notes thinner and darker, bar length = hold time, with lit keys and sparks. No scoring, so it can be screen-recorded as is. It is one WebGL2 canvas laid over the score, which stays mounted because the timeline is read from its layout. It shares playback, loop, speed, count-in and hand muting; loops are still picked on the sheet view. An optional white one-line staff (`falling/staff/`, a second OSMD render) scrolls across the top third, off by default. `scene.ts`, `animation.ts` and `staff/scroll.ts` are pure and tested; the shaders are checked by eye.
 
+### Ocarina play-along (v0.5)
+An instrument dropdown in the rail (saved once for the library). On Ocarina, the keyboard is replaced by the current and next fingering for a 12-hole Alto C, ringing the holes that change. It follows the top note of the top staff, shifted by whole octaves to fit A4-F6 (`features/sheet/ocarina/`, `features/instruments/ocarina/`). Audio is not shifted. The key guide and falling notes are piano only.
+
 ## Next steps (in order)
 1. Try longer real scores (repeats, voltas, multi-page). Check, and fix if wrong:
    - **Highlight position**: spots come from the OSMD cursor element's bounding rect relative to the scroll container. Confirm they line up after scrolling and after rotating the iPad (re-layout on width change).

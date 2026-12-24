@@ -6,10 +6,13 @@ import { BLACK_H, KEY_H, Keyboard, wakeAudio, playNote, preloadPiano, type KeyMa
 import { FALL_SECONDS, FallingView, StaffStrip, type Frame } from "../falling";
 import { getSheet, updateSheet, validSettings, type SheetMeta, type SheetSettings } from "../library/store";
 import { guideFills, guideLead, usePlayback, wholeScore, type Due, type Span } from "../playback";
+import { OcarinaPanel } from "../ocarina/OcarinaPanel";
 import { barRange, soundingAt, soundingNotes, stepNear, type MeasureBox, type Spot, type Timeline } from "../timeline";
 import { RailButton, RailDivider } from "../../sidebar";
 import { Shell } from "../Shell";
 import { glowFilterId, ScoreView } from "./ScoreView";
+import { loadInstrument, saveInstrument, type PlayAlong } from "./instrument";
+import { InstrumentPicker } from "./InstrumentPicker";
 import type { Trail } from "./trail";
 import "./player.css";
 
@@ -121,7 +124,14 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
     spotsRef.current = spots;
   }, [spots]);
   const trail = useRef<Trail | null>(null);
-  const falling = settings.view === "falling";
+  const [instrument, setInstrument] = useState(loadInstrument);
+  const ocarina = instrument === "ocarina";
+  const pickInstrument = (next: PlayAlong) => {
+    saveInstrument(next);
+    setInstrument(next);
+  };
+  // Falling notes and the key guide are drawn on a keyboard.
+  const falling = !ocarina && settings.view === "falling";
   const onFrame = useCallback((step: number, next: number | null, frac: number) => {
     const el = spotEl.current;
     const a = spotsRef.current[step];
@@ -164,7 +174,7 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
     muted: settings.muted,
     countInOn: settings.countIn,
     onFrame,
-    aheadSeconds: falling ? FALL_SECONDS : settings.guide && timeline ? guideLead(timeline, settings.rate) : 0,
+    aheadSeconds: falling ? FALL_SECONDS : !ocarina && settings.guide && timeline ? guideLead(timeline, settings.rate) : 0,
     onAhead,
   });
 
@@ -272,7 +282,8 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>
-      {!falling && (
+      <InstrumentPicker value={instrument} onChange={pickInstrument} />
+      {!falling && !ocarina && (
         <RailButton
           icon={<ChevronsDown size={22} />}
           label="Key guide"
@@ -282,11 +293,13 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
         />
       )}
       <RailButton icon={<Timer size={22} />} label="Count-in" active={settings.countIn} aria-pressed={settings.countIn} onClick={() => set({ countIn: !settings.countIn })} />
-      <RailButton
-        icon={falling ? <Music size={22} /> : <Sparkles size={22} />}
-        label={falling ? "Sheet music view" : "Falling notes view"}
-        onClick={() => set({ view: falling ? "score" : "falling" })}
-      />
+      {!ocarina && (
+        <RailButton
+          icon={falling ? <Music size={22} /> : <Sparkles size={22} />}
+          label={falling ? "Sheet music view" : "Falling notes view"}
+          onClick={() => set({ view: falling ? "score" : "falling" })}
+        />
+      )}
       {falling && <RailButton icon={<Music4 size={22} />} label="Scrolling staff" active={settings.staff} aria-pressed={settings.staff} onClick={() => set({ staff: !settings.staff })} />}
       {staffCount > 0 && <RailDivider />}
       {Array.from({ length: staffCount }, (_, i) => {
@@ -326,7 +339,11 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
         />
       </div>
 
-      <Keyboard marks={marks} onKey={(m) => playNote(m)} fills={settings.guide ? fillEls : undefined} />
+      {ocarina ? (
+        <OcarinaPanel timeline={timeline} span={span} step={shownStep} />
+      ) : (
+        <Keyboard marks={marks} onKey={(m) => playNote(m)} fills={settings.guide ? fillEls : undefined} />
+      )}
       {falling && <FallingView timeline={timeline} span={span} rate={settings.rate} playing={pb.playing} step={shownStep} live={live} onKey={(m) => playNote(m)} header={settings.staff && <StaffStrip data={sheet.data} title={sheet.meta.name} timeline={timeline} span={span} rate={settings.rate} playing={pb.playing} step={shownStep} live={live} colors={STAFF_COLORS_ON_DARK} />} />}
     </Shell>
   );

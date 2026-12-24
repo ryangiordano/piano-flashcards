@@ -55,3 +55,8 @@
   animation: shade-in .4s ease-out both; }
 .loop-shade.pending { background: rgba(234, 179, 8, .14); animation: shade-in .4s ease-out both, pulse 1.2s .4s infinite; }
 @keyframes shade-in { from { opacity: 0; } to { opacity: 1; } }
+
+.pop-list { display: flex; flex-direction: column; gap: 4px; }
+.pop-option { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; text-align: left; font-size: 16px; }
+.pop-option span { flex: 1; }
+.pop-option[aria-selected="true"] { background: #f1f0ec; font-weight: 600; }

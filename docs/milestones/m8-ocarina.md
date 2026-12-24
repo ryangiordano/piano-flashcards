@@ -1,5 +1,8 @@
 # M8 — Ocarina instrument module
 
+## Status
+Instrument identified: Awef 12-hole Alto C, one subhole per middle finger, A4-F6. Fingering table and diagram are built (`features/instruments/ocarina/`) and used by the sheet player (M15). C5 up follows the Pure Ocarinas Alto C chart; A4-B4 and C#5 still need checking on the instrument. The flashcard drill (mic detection, treble-only, picker) is not started.
+
 ## Goal
 Play the same flashcard drill on a 12-hole ocarina. The fingering diagram replaces the piano strip as the hint. Gated on knowing the exact instrument.
 
