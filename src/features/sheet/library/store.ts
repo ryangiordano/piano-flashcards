@@ -18,6 +18,8 @@ export interface SheetSettings {
   guide: boolean;
   /** The written score, or notes falling onto a keyboard. */
   view: "score" | "falling";
+  /** A scrolling staff above the falling notes. */
+  staff: boolean;
 }
 
 export interface SheetMeta {
@@ -29,7 +31,7 @@ export interface SheetMeta {
   settings: SheetSettings;
 }
 
-export const DEFAULT_SETTINGS: SheetSettings = { rate: 1, loop: null, muted: [], countIn: true, guide: false, view: "score" };
+export const DEFAULT_SETTINGS: SheetSettings = { rate: 1, loop: null, muted: [], countIn: true, guide: false, view: "score", staff: false };
 
 const DB = "piano-flashcards";
 const META = "sheets";
@@ -78,6 +80,7 @@ export function validSettings(raw: unknown): SheetSettings {
     countIn: typeof r.countIn === "boolean" ? r.countIn : DEFAULT_SETTINGS.countIn,
     guide: typeof r.guide === "boolean" ? r.guide : DEFAULT_SETTINGS.guide,
     view: r.view === "falling" ? "falling" : DEFAULT_SETTINGS.view,
+    staff: typeof r.staff === "boolean" ? r.staff : DEFAULT_SETTINGS.staff,
   };
 }
 

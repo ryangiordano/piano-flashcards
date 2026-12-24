@@ -1,0 +1,5 @@
+.staff-strip { position: relative; flex: 0 0 33%; min-height: 0; overflow: hidden; border-bottom: 1px solid #1f2233; }
+.staff-host { position: absolute; left: 0; top: 0; width: 100%; height: 100%; will-change: transform; }
+.staff-host svg { display: block; }
+.staff-host .vf-stavenote.lit path { fill: var(--lit); stroke: var(--lit); }
+.staff-playhead { position: absolute; top: 8%; bottom: 8%; width: 3px; margin-left: -1.5px; border-radius: 2px; background: rgba(140, 153, 255, .75); box-shadow: 0 0 12px rgba(140, 153, 255, .9); }

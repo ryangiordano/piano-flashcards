@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
-import { ChevronsDown, Gauge, Minus, Music, Sparkles, Play, Pause, Plus, Repeat, SkipBack, Timer, Volume2, VolumeX } from "lucide-react";
+import { ChevronsDown, Gauge, Minus, Music, Music4, Sparkles, Play, Pause, Plus, Repeat, SkipBack, Timer, Volume2, VolumeX } from "lucide-react";
 import { useParams } from "react-router";
 import { BLACK_H, KEY_H, Keyboard, wakeAudio, playNote, preloadPiano, type KeyMark } from "../../instruments";
-import { FALL_SECONDS, FallingView, type Frame } from "../falling";
+import { FALL_SECONDS, FallingView, StaffStrip, type Frame } from "../falling";
 import { getSheet, updateSheet, validSettings, type SheetMeta, type SheetSettings } from "../library/store";
 import { guideFills, guideLead, usePlayback, wholeScore, type Due, type Span } from "../playback";
 import { barRange, soundingAt, soundingNotes, stepNear, type MeasureBox, type Spot, type Timeline } from "../timeline";
@@ -14,6 +14,7 @@ import type { Trail } from "./trail";
 import "./player.css";
 
 const STAFF_COLORS = ["#2563eb", "#16a34a", "#d97706", "#db2777"];
+const STAFF_COLORS_ON_DARK = ["#3b82f6", "#22c55e", "#f59e0b", "#ec4899"];
 const RATES = [0.25, 0.4, 0.5, 0.6, 0.7, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5];
 
 export function staffName(i: number, count: number): string {
@@ -286,6 +287,7 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
         label={falling ? "Sheet music view" : "Falling notes view"}
         onClick={() => set({ view: falling ? "score" : "falling" })}
       />
+      {falling && <RailButton icon={<Music4 size={22} />} label="Scrolling staff" active={settings.staff} aria-pressed={settings.staff} onClick={() => set({ staff: !settings.staff })} />}
       {staffCount > 0 && <RailDivider />}
       {Array.from({ length: staffCount }, (_, i) => {
         const on = !settings.muted.includes(i);
@@ -325,7 +327,7 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
       </div>
 
       <Keyboard marks={marks} onKey={(m) => playNote(m)} fills={settings.guide ? fillEls : undefined} />
-      {falling && <FallingView timeline={timeline} span={span} rate={settings.rate} playing={pb.playing} step={shownStep} live={live} onKey={(m) => playNote(m)} />}
+      {falling && <FallingView timeline={timeline} span={span} rate={settings.rate} playing={pb.playing} step={shownStep} live={live} onKey={(m) => playNote(m)} header={settings.staff && <StaffStrip data={sheet.data} title={sheet.meta.name} timeline={timeline} span={span} rate={settings.rate} playing={pb.playing} step={shownStep} live={live} colors={STAFF_COLORS_ON_DARK} />} />}
     </Shell>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { Animation } from "./animation";
 import { createRenderer } from "./renderer";
 import { keyAt, layoutStage, parkedFrame, type Frame, type Stage } from "./scene";
@@ -16,6 +16,8 @@ interface Props {
   /** The playback's latest frame, written every animation frame while playing. */
   live: RefObject<Frame | null>;
   onKey: (midi: number) => void;
+  /** Shown above the falling notes, which get the remaining height. */
+  header?: ReactNode;
 }
 
 export function FallingView(props: Props) {
@@ -88,6 +90,7 @@ export function FallingView(props: Props) {
 
   return (
     <div className="falling">
+      {props.header}
       <canvas ref={canvas} onPointerDown={onDown} onContextMenu={(e) => e.preventDefault()} aria-label="Falling notes" role="img" />
       {failed && <div className="falling-note">This browser can't draw the falling notes (no WebGL2).</div>}
       {!failed && !props.timeline && <div className="falling-note">Loading the score…</div>}

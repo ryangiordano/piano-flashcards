@@ -15,7 +15,7 @@ describe("sheet library", () => {
     expect(meta.name).toBe("Für Elise");
     const got = await getSheet(meta.id);
     expect(new TextDecoder().decode(got!.data)).toBe("abc");
-    expect(got!.meta.settings).toEqual({ rate: 1, loop: null, muted: [], countIn: true, guide: false, view: "score" });
+    expect(got!.meta.settings).toEqual({ rate: 1, loop: null, muted: [], countIn: true, guide: false, view: "score", staff: false });
   });
 
   it("lists the most recently opened first", async () => {
@@ -27,8 +27,8 @@ describe("sheet library", () => {
 
   it("saves settings", async () => {
     const a = await addSheet(file("a.xml"));
-    await updateSheet(a.id, { settings: { rate: 0.5, loop: { from: 2, to: 4 }, muted: [1], countIn: false, guide: true, view: "falling" } });
-    expect((await getSheet(a.id))!.meta.settings).toEqual({ rate: 0.5, loop: { from: 2, to: 4 }, muted: [1], countIn: false, guide: true, view: "falling" });
+    await updateSheet(a.id, { settings: { rate: 0.5, loop: { from: 2, to: 4 }, muted: [1], countIn: false, guide: true, view: "falling", staff: true } });
+    expect((await getSheet(a.id))!.meta.settings).toEqual({ rate: 0.5, loop: { from: 2, to: 4 }, muted: [1], countIn: false, guide: true, view: "falling", staff: true });
   });
 
   it("deletes the file with its entry", async () => {
@@ -57,8 +57,9 @@ describe("validSettings", () => {
       countIn: true,
       guide: false,
       view: "score",
+      staff: false,
     });
-    expect(validSettings(null)).toEqual({ rate: 1, loop: null, muted: [], countIn: true, guide: false, view: "score" });
+    expect(validSettings(null)).toEqual({ rate: 1, loop: null, muted: [], countIn: true, guide: false, view: "score", staff: false });
   });
 });
 
