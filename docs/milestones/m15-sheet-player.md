@@ -22,6 +22,9 @@ The sheet pages use the flashcards' left rail (`features/sidebar/Rail.tsx`, wrap
 ### Key guide (v0.3)
 Rail toggle "Key guide" (saved per piece, off by default): each key fills from the top over one beat before its next note (`playback/guide.ts`, tested), colored by staff; full = play it now. The frame loop looks ahead with the pure scheduler (`advance` from the live cursor), so fills cross loop wraps and run during the count-in. Fill bars are sized directly in the DOM each frame (Keyboard `fills` ref). Ideas: fade the guide a little each loop pass; guide only one hand.
 
+### Falling notes view (v0.4)
+A second view of the player, toggled from the rail and saved per piece (`features/sheet/falling/`): notes fall onto an 88-key keyboard over a starfield, blue for the right hand and green for the left, black-key notes thinner and darker, bar length = hold time, with lit keys and sparks. No scoring, so it can be screen-recorded as is. It is one WebGL2 canvas laid over the score, which stays mounted because the timeline is read from its layout. It shares playback, loop, speed, count-in and hand muting; loops are still picked on the sheet view. `scene.ts` (what is where) and `animation.ts` (glow, sparks) are pure and tested; the shaders are checked by eye.
+
 ## Next steps (in order)
 1. Try longer real scores (repeats, voltas, multi-page). Check, and fix if wrong:
    - **Highlight position**: spots come from the OSMD cursor element's bounding rect relative to the scroll container. Confirm they line up after scrolling and after rotating the iPad (re-layout on width change).

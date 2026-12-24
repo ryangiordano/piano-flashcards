@@ -24,8 +24,11 @@ interface Options {
   onFrame?: (step: number, next: number | null, frac: number) => void;
   /** Seconds to look ahead for `onAhead`; 0 turns it off. */
   aheadSeconds?: number;
-  /** Called every animation frame while playing with the audio time and every step due within `aheadSeconds`. */
-  onAhead?: (now: number, upcoming: Due[]) => void;
+  /**
+   * Called every animation frame while playing with the audio time, every step due within `aheadSeconds`,
+   * and the latest step already due (null during a count-in).
+   */
+  onAhead?: (now: number, upcoming: Due[], current: Due | null) => void;
 }
 
 type WakeLock = { release: () => Promise<void> };
@@ -105,7 +108,7 @@ export function usePlayback({ timeline, span, rate, muted, countInOn, onFrame, a
           // Steps already booked but not yet sounding, plus the ones the scheduler hasn't reached yet.
           const booked = r.played.filter((d) => d.time > now);
           const later = advance(tl, sp, rt, r.cursor, now + ahead).due;
-          report(now, booked.concat(later));
+          report(now, booked.concat(later), r.played.findLast((d) => d.time <= now) ?? null);
         }
         const cur = currentStep(r.played, now);
         if (cur !== null) {

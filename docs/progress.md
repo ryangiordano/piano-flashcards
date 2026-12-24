@@ -12,6 +12,7 @@
 - [x] Correct-note flourish: rising major arpeggio of the played note (`piano/synth.ts`), deployed
 - [x] M13 note memory, weighted dealing, stats panel, clear memory (built and tested, not yet deployed)
 - [x] M14 arpeggio cards: popular major/minor triads played note by note, saved sidebar setting (built and tested; not yet tried on the real piano or deployed)
+- [ ] M15 sheet music player: live; falling-notes view deployed (not yet tried on the iPad). See `docs/milestones/m15-sheet-player.md`
 - [ ] M6 animation layer, M7 achievements, M8 ocarina module (see `docs/roadmap.md`)
 - [ ] Test mode (timing/score)
 - [ ] PWA install polish
@@ -31,6 +32,8 @@
 - Staff letter labels and row bands were built and removed as noise once the ghost note existed.
 
 ## Next steps
+- Try the falling-notes view on the iPad (frame rate, screen recording).
+- Sidebar cleanup.
 - Try M13 on the real piano, tune `WINDOW` / `MISS_BOOST` / `UNSEEN_WEIGHT` in `features/memory/history.ts`, then deploy.
 - Try M14 on the real piano: check the mic copes with the ring of the previous note between steps. Then more qualities (7ths, dim, sus) and, later, simultaneous chords once polyphony is feasible.
 - M6: spike Motion, measure bundle delta, decide (see `docs/milestones/m6-animation.md`).

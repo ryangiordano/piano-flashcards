@@ -1,0 +1,13 @@
+/* Laid over the score, which stays mounted underneath at full size: the timeline is read from its layout. */
+.falling { position: absolute; inset: 0; z-index: 5; background: #04050d; }
+.falling canvas { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.falling-note { position: absolute; top: 40%; left: 0; right: 0; text-align: center; color: #b8bcd0; pointer-events: none; }
+
+.app.dark { background: #04050d; }
+.app.dark main { position: relative; }
+.app.dark .score-card, .app.dark .piano { visibility: hidden; }
+.app.dark .rail { background: #0d0f1c; border-color: #1f2233; color: #d7daea; }
+.app.dark .item:hover { background: #1b1e30; }
+.app.dark .item.active { background: #d7daea; color: #0d0f1c; }
+.app.dark .item.go { background: #2563eb; color: #fff; }
+.app.dark .divider { background: #24283b; }

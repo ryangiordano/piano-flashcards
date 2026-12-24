@@ -16,6 +16,8 @@ export interface SheetSettings {
   countIn: boolean;
   /** Keys fill from the top as their next note approaches. */
   guide: boolean;
+  /** The written score, or notes falling onto a keyboard. */
+  view: "score" | "falling";
 }
 
 export interface SheetMeta {
@@ -27,7 +29,7 @@ export interface SheetMeta {
   settings: SheetSettings;
 }
 
-export const DEFAULT_SETTINGS: SheetSettings = { rate: 1, loop: null, muted: [], countIn: true, guide: false };
+export const DEFAULT_SETTINGS: SheetSettings = { rate: 1, loop: null, muted: [], countIn: true, guide: false, view: "score" };
 
 const DB = "piano-flashcards";
 const META = "sheets";
@@ -75,6 +77,7 @@ export function validSettings(raw: unknown): SheetSettings {
     muted: Array.isArray(r.muted) ? r.muted.filter(isInt) : [],
     countIn: typeof r.countIn === "boolean" ? r.countIn : DEFAULT_SETTINGS.countIn,
     guide: typeof r.guide === "boolean" ? r.guide : DEFAULT_SETTINGS.guide,
+    view: r.view === "falling" ? "falling" : DEFAULT_SETTINGS.view,
   };
 }
 

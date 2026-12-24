@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
-import { ChevronsDown, Gauge, Minus, Play, Pause, Plus, Repeat, SkipBack, Timer, Volume2, VolumeX } from "lucide-react";
+import { ChevronsDown, Gauge, Minus, Music, Sparkles, Play, Pause, Plus, Repeat, SkipBack, Timer, Volume2, VolumeX } from "lucide-react";
 import { useParams } from "react-router";
 import { BLACK_H, KEY_H, Keyboard, wakeAudio, playNote, preloadPiano, type KeyMark } from "../../instruments";
+import { FALL_SECONDS, FallingView, type Frame } from "../falling";
 import { getSheet, updateSheet, validSettings, type SheetMeta, type SheetSettings } from "../library/store";
 import { guideFills, guideLead, usePlayback, wholeScore, type Due, type Span } from "../playback";
 import { barRange, soundingAt, soundingNotes, stepNear, type MeasureBox, type Spot, type Timeline } from "../timeline";
@@ -119,6 +120,7 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
     spotsRef.current = spots;
   }, [spots]);
   const trail = useRef<Trail | null>(null);
+  const falling = settings.view === "falling";
   const onFrame = useCallback((step: number, next: number | null, frac: number) => {
     const el = spotEl.current;
     const a = spotsRef.current[step];
@@ -126,13 +128,19 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
     const s = glide(a, next === null ? undefined : spotsRef.current[next], frac);
     placeSpot(el, s);
     lightStep(step);
-    trail.current?.emit(s.x, s.y, s.height);
-  }, [lightStep]);
+    if (falling) trail.current?.break();
+    else trail.current?.emit(s.x, s.y, s.height);
+  }, [lightStep, falling]);
   // Key guide: bars that fill each key from the top as its next note approaches. Sized directly every frame.
   const fillEls = useRef(new Map<number, SVGRectElement>());
   const filled = useRef(new Set<number>());
+  const live = useRef<Frame | null>(null);
   const onAhead = useCallback(
-    (now: number, upcoming: Due[]) => {
+    (now: number, upcoming: Due[], current: Due | null) => {
+      if (falling) {
+        live.current = { now, upcoming, current };
+        return;
+      }
       if (!timeline) return;
       const fills = guideFills(timeline, upcoming, now, guideLead(timeline, settings.rate));
       for (const midi of filled.current) if (!fills.has(midi)) fillEls.current.get(midi)?.setAttribute("height", "0");
@@ -146,7 +154,7 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
         el.setAttribute("fill-opacity", String(0.25 + 0.45 * f.frac));
       }
     },
-    [timeline, settings.rate],
+    [timeline, settings.rate, falling],
   );
   const pb = usePlayback({
     timeline,
@@ -155,9 +163,14 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
     muted: settings.muted,
     countInOn: settings.countIn,
     onFrame,
-    aheadSeconds: settings.guide && timeline ? guideLead(timeline, settings.rate) : 0,
+    aheadSeconds: falling ? FALL_SECONDS : settings.guide && timeline ? guideLead(timeline, settings.rate) : 0,
     onAhead,
   });
+
+  // A frame left from the last run would flash up before the next one reports.
+  useEffect(() => {
+    if (!pb.playing) live.current = null;
+  }, [pb.playing]);
 
   // Empty every key when playback stops or the guide is switched off.
   useEffect(() => {
@@ -258,14 +271,21 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>
-      <RailButton
-        icon={<ChevronsDown size={22} />}
-        label="Key guide"
-        active={settings.guide}
-        aria-pressed={settings.guide}
-        onClick={() => set({ guide: !settings.guide })}
-      />
+      {!falling && (
+        <RailButton
+          icon={<ChevronsDown size={22} />}
+          label="Key guide"
+          active={settings.guide}
+          aria-pressed={settings.guide}
+          onClick={() => set({ guide: !settings.guide })}
+        />
+      )}
       <RailButton icon={<Timer size={22} />} label="Count-in" active={settings.countIn} aria-pressed={settings.countIn} onClick={() => set({ countIn: !settings.countIn })} />
+      <RailButton
+        icon={falling ? <Music size={22} /> : <Sparkles size={22} />}
+        label={falling ? "Sheet music view" : "Falling notes view"}
+        onClick={() => set({ view: falling ? "score" : "falling" })}
+      />
       {staffCount > 0 && <RailDivider />}
       {Array.from({ length: staffCount }, (_, i) => {
         const on = !settings.muted.includes(i);
@@ -286,7 +306,7 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
   return (
     // Any tap on the player (a bar, a speed button) wakes the audio while the tap still counts as one on iPad,
     // so a restart that follows it can sound.
-    <Shell title={sheet.meta.name} tools={tools} onPointerDownCapture={() => wakeAudio()}>
+    <Shell title={sheet.meta.name} tools={tools} dark={falling} onPointerDownCapture={() => wakeAudio()}>
       <div className="score-card">
         <ScoreView
           data={sheet.data}
@@ -305,6 +325,7 @@ function Player({ sheet, onError }: { sheet: Loaded; onError: (m: string) => voi
       </div>
 
       <Keyboard marks={marks} onKey={(m) => playNote(m)} fills={settings.guide ? fillEls : undefined} />
+      {falling && <FallingView timeline={timeline} span={span} rate={settings.rate} playing={pb.playing} step={shownStep} live={live} onKey={(m) => playNote(m)} />}
     </Shell>
   );
 }
